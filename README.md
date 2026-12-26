@@ -42,3 +42,5 @@ cargo +1.100.0 run --manifest-path native/prepare-cli/Cargo.toml > rust/accounts
 ```
 
 The native C++ query tests use Psibase's native service test harness. The Cargo and C++ suites are separate from the IDE browser count.
+
+See the [API guide](docs/API.md) for queries, permissions and account creation modes. Run `node tools/check.mjs "$PSIDE_SDK" BUILD_DIRECTORY` to check TypeScript and compare the API annotations to a local build.

@@ -11,7 +11,8 @@
     "cpp": [
       "services/Accounts.cpp",
       "services/RAccounts.cpp"
-    ]
+    ],
+    "requireDocs": true
   },
   "units": [
     {
