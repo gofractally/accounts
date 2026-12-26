@@ -44,3 +44,17 @@ cargo +1.100.0 run --manifest-path native/prepare-cli/Cargo.toml > rust/accounts
 The native C++ query tests use Psibase's native service test harness. The Cargo and C++ suites are separate from the IDE browser count.
 
 See the [API guide](docs/API.md) for queries, permissions and account creation modes. Run `node tools/check.mjs "$PSIDE_SDK" BUILD_DIRECTORY` to check TypeScript and compare the API annotations to a local build.
+
+## Psibase workspace
+
+This repository owns the app sources and tests. Psibase pins a checkout at
+`packages/system/Accounts/app`. Edit shared files here and update the pin
+after testing. The `platform/` directory holds workspace-specific entry points,
+tests and implementation files that depend on the host version or layout.
+Paths in those files are relative to their locations in `packages/system/Accounts`.
+
+The platform build uses the active chain’s checker and compressed-code APIs. Its account page and plugin tests exercise those interfaces. Keep the privileged account installation policy and the SDK’s pinned ABI in sync with their respective hosts.
+
+Run `yarn build` and `yarn test` from
+`packages/system/Accounts/ui` in a configured Psibase checkout to check the
+workspace integration. Use PsiDE’s Tests panel for the standalone project.
