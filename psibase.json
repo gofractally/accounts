@@ -1,0 +1,12 @@
+{
+  "account": "accounts",
+  "site": {
+    "single-page": true,
+    "content-policy": "default-src 'self';script-src 'self';style-src 'self';img-src 'self' data:;font-src 'self';connect-src 'self';frame-src supervisor.{{root}};frame-ancestors 'self' home.{{root}};base-uri 'none';form-action 'self';object-src 'none';"
+  },
+  "dependencies": {
+    "setcode": {
+      "reason": "Inspect and install the program approved by an account owner."
+    }
+  }
+}

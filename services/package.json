@@ -1,0 +1,34 @@
+{
+  "name": "AccountsService",
+  "version": "0.29.0",
+  "scope": "network",
+  "description": "This service facilitates the creation of new accounts",
+  "depends": [
+    {
+      "name": "AuthDelegateService",
+      "version": "^0.29.0"
+    },
+    {
+      "name": "AuthNone",
+      "version": "^0.29.0"
+    },
+    {
+      "name": "HttpServer",
+      "version": "^0.29.0"
+    }
+  ],
+  "accounts": [
+    "accounts",
+    "accounts+1"
+  ],
+  "services": [
+    "accounts",
+    "accounts+1"
+  ],
+  "exports": [
+    {
+      "name": "accounts",
+      "service": "accounts"
+    }
+  ]
+}

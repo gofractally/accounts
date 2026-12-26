@@ -1,0 +1,50 @@
+{
+  "name": "Accounts",
+  "format": "network-v1",
+  "entry": "ui/src/main.ts",
+  "web": {},
+  "network": {
+    "name": "Accounts",
+    "interfaces": [
+      "setcode"
+    ],
+    "cpp": [
+      "services/Accounts.cpp",
+      "services/RAccounts.cpp"
+    ]
+  },
+  "units": [
+    {
+      "name": "accounts-client-api",
+      "root": "rust/accounts-client-api",
+      "role": "library",
+      "dependencies": [
+        "psio",
+        "psibase_client_plugin"
+      ]
+    },
+    {
+      "name": "accounts-client-plugin",
+      "root": "rust/accounts-client-plugin",
+      "role": "plugin",
+      "dependencies": [
+        "psio",
+        "psibase_client_plugin",
+        "psibase",
+        "accounts-client-api",
+        "wasmparser"
+      ]
+    },
+    {
+      "name": "accounts-cli-view",
+      "root": "rust/accounts-cli-view",
+      "role": "cli",
+      "dependencies": [
+        "psio",
+        "psibase_client_plugin",
+        "accounts-client-api",
+        "ratatui"
+      ]
+    }
+  ]
+}

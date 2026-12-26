@@ -1,0 +1,24 @@
+# The `verify-384` service (gofractally/psibase#2554): the verifier of P-384
+# account keys. No package names it as a dependency; the DevDefault and
+# ProdDefault sets name it (top-level CMakeLists.txt), and a chain without
+# it has no P-384 keys (auth-sig refuses them there).
+[package]
+name = "verify-p384-pkg"
+description = "Verifies signatures made with secp384r1 (P-384) keys"
+version.workspace = true
+rust-version.workspace = true
+edition.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[package.metadata.psibase]
+package-name = "VerifyP384"
+services = ["verify-p384"]
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+verify-p384 = { path = "service", version = "0.29.0" }
+psibase-system-workspace-hack.workspace = true

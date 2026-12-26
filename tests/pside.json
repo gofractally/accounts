@@ -1,0 +1,6 @@
+{
+  "entry": "tests/web.ts",
+  "imports": {
+    "@psibase/common-lib": "tests/host.ts"
+  }
+}

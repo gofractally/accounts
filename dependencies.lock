@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "interfaces": {
+    "setcode": {
+      "sha256": "68a90802023cd87aefa9678f3f8ee68b7318c59f34fc0394856132d781074c8f",
+      "methods": [
+        "setCode"
+      ]
+    }
+  },
+  "libraries": {}
+}

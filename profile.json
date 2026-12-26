@@ -1,0 +1,8 @@
+{
+  "name": "Accounts",
+  "summary": "Review account access, manage ownership and approve service updates.",
+  "category": "network",
+  "links": {
+    "source": "https://github.com/gofractally/accounts"
+  }
+}

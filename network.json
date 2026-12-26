@@ -1,0 +1,38 @@
+{
+  "name": "Accounts",
+  "version": "0.29.0",
+  "scope": "network",
+  "description": "This service facilitates the creation of new accounts",
+  "depends": [
+    {
+      "name": "AccountsService",
+      "version": "^0.29.0"
+    },
+    {
+      "name": "Host",
+      "version": "^0.29.0"
+    },
+    {
+      "name": "Permissions",
+      "version": "^0.29.0"
+    },
+    {
+      "name": "Ipfs",
+      "version": "^0.29.0"
+    },
+    {
+      "name": "Transact",
+      "version": "^0.29.0"
+    }
+  ],
+  "accounts": [
+    "accounts"
+  ],
+  "services": [],
+  "exports": [
+    {
+      "name": "accounts",
+      "service": "accounts"
+    }
+  ]
+}
