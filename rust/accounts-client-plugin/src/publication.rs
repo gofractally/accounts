@@ -6,7 +6,7 @@ use super::{
 };
 use psibase::{
     files_format::{self, Cid},
-    services::{accounts, auth_delegate, http_server, ipfs, packages, setcode},
+    services::setcode,
     AccountNumber, ServiceSchema, ServiceWrapper, Subaccount, SITE_KIND,
 };
 use psibase_client_plugin::{self as pcp, envelope, host, kind, table, Error, Result, Table};
@@ -59,9 +59,9 @@ pub(super) async fn answer(id: &str, allow: bool) -> Result<()> {
     Ok(())
 }
 
-/// Supply argument bytes only. The broker assigns the services and methods
-/// and requires the real Files and App Store plugins to append the exact tail.
-fn prepare(app: &str, plan: PublishPlan) -> Result<(PublishedReview, Vec<u8>)> {
+/// Only Accounts' own fronted setcode actions. Every other participant
+/// approves and appends its own actions in its own plugin.
+fn prepare(app: &str, plan: PublishPlan) -> Result<(PublishedReview, Vec<psibase::Action>)> {
     let owner = AccountNumber::from_exact(&plan.account).map_err(|_| refused())?;
     let n = plan.code.len();
     if owner.value == 0
@@ -82,44 +82,10 @@ fn prepare(app: &str, plan: PublishPlan) -> Result<(PublishedReview, Vec<u8>)> {
         .ok_or_else(refused)?;
     let cid = id.to_string();
     let folder = format!("/apps/{app}/{}", plan.name);
-    let mut args = Vec::new();
-    if n == 2 {
-        let query = owner.with_subaccount(Subaccount(1));
-        args.push(
-            accounts::Wrapper::pack_from(owner)
-                .preapproveAcc(query)
-                .rawData,
-        );
-        args.push(
-            auth_delegate::Wrapper::pack_from(owner)
-                .newAccount(query, owner, accounts::NewAccountMode::MatchExisting)
-                .rawData,
-        );
-        args.push(
-            http_server::Wrapper::pack_from(owner)
-                .registerServer(query)
-                .rawData,
-        );
-    }
-    let mut files = Vec::new();
+    let mut actions = Vec::new();
     for (sub, hash) in plan.code.iter().enumerate() {
         let account = owner.with_subaccount(Subaccount(sub as u8));
-        args.push(
-            setcode::Wrapper::pack_from(owner)
-                .authCode(account, *hash, 0, 0)
-                .rawData,
-        );
-        files.push(ipfs::CodeFile {
-            sub: sub as u8,
-            name: ["server/service.wasm", "server/query.wasm"][sub].into(),
-        });
-    }
-    if n > 0 {
-        args.push(
-            ipfs::Wrapper::pack_from(owner)
-                .deploy(folder.clone(), files, false)
-                .rawData,
-        );
+        actions.push(setcode::Wrapper::pack_from(owner).authCode(account, *hash, 0, 0));
     }
     for (sub, bytes) in plan.schemas.iter().enumerate() {
         let schema: ServiceSchema = psio::from_pssz(bytes).map_err(|_| refused())?;
@@ -130,34 +96,14 @@ fn prepare(app: &str, plan: PublishPlan) -> Result<(PublishedReview, Vec<u8>)> {
         {
             return Err(refused());
         }
-        let action = packages::Wrapper::pack_from(target).setSchema(schema);
-        args.push(
-            if sub == 0 {
-                action
-            } else {
-                auth_delegate::Wrapper::pack_from(owner).actAs(target, vec![action])
-            }
-            .rawData,
-        );
     }
-    args.push(
-        setcode::Wrapper::pack_from(owner)
-            .setEntry(owner, SITE_KIND, id.digest)
-            .rawData,
-    );
-    args.push(
-        ipfs::Wrapper::pack_from(owner)
-            .setPathIf(folder.clone(), cid.clone(), Some(cid.clone()))
-            .rawData,
-    );
-    args.push(
-        ipfs::Wrapper::pack_from(owner)
-            .deploy(folder.clone(), vec![], true)
-            .rawData,
-    );
-    args.push(ipfs::Wrapper::pack_from(owner).followEntry(owner).rawData);
+    actions.push(setcode::Wrapper::pack_from(owner).setEntry(owner, SITE_KIND, id.digest));
     let listed = plan.listing.is_some();
-    let (title, summary, category) = plan.listing.unwrap_or_default();
+    let api::PublicationCard {
+        title,
+        summary,
+        category,
+    } = plan.listing.unwrap_or_default();
     if listed {
         if title.is_empty()
             || title.len() > 40
@@ -170,12 +116,6 @@ fn prepare(app: &str, plan: PublishPlan) -> Result<(PublishedReview, Vec<u8>)> {
         {
             return Err(refused());
         }
-        args.push(psio::to_pssz(&(
-            "/site".to_string(),
-            title.clone(),
-            summary.clone(),
-            category.clone(),
-        )));
     }
     let review = PublishedReview {
         id: String::new(),
@@ -193,10 +133,10 @@ fn prepare(app: &str, plan: PublishPlan) -> Result<(PublishedReview, Vec<u8>)> {
             .map(|s| hex(&files_format::sha256(s)))
             .collect(),
     };
-    Ok((review, psio::to_pssz(&(n as u8, listed, args))))
+    Ok((review, actions))
 }
 
-pub(super) async fn request(tx: u64, plan: PublishPlan) -> Result<()> {
+pub(crate) async fn request(tx: Option<u64>, plan: PublishPlan) -> Result<()> {
     let app = host::sender();
     if host::service() != api::SERVICE
         || app != host::origin()
@@ -208,26 +148,49 @@ pub(super) async fn request(tx: u64, plan: PublishPlan) -> Result<()> {
     {
         return Err(refused());
     }
-    let (mut review, data) = prepare(&app, plan)?;
-    let digest = files_format::sha256(&data);
+    let digest = files_format::sha256(&psio::to_pssz(&plan));
+    let (mut review, actions) = prepare(&app, plan)?;
     let table = Table::<Decision>::new();
     let previous = table.get(&review.account).await?;
     if let Some(old) = &previous {
         review.id.clone_from(&old.review.id);
         if old.current() && old.review == review && old.digest == digest {
             let Some(allow) = old.allow else {
-                return present(review.id).await;
+                return if tx.is_some() {
+                    Err(refused())
+                } else {
+                    present(review.id).await
+                };
             };
+            if allow && tx.is_none() {
+                return Ok(());
+            }
             if !table.erase_if(&review.account, old).await? || !old.current() {
                 return Err(refused());
             }
             if !allow {
                 return Err(Error::of(kind::DECLINED, "Publication declined."));
             }
-            return host::join_transaction(tx)
-                .add_allowed("publishPlan", data, host::Allowed::Once)
-                .await;
+            let joined = host::join_transaction(tx.ok_or_else(refused)?);
+            for (i, action) in actions.into_iter().enumerate() {
+                let method = if i < review.code.len() {
+                    "authCode"
+                } else {
+                    "setEntry"
+                };
+                joined
+                    .add_allowed(
+                        host::fronted_method(api::SETCODE, method),
+                        action.rawData,
+                        host::Allowed::Once,
+                    )
+                    .await?;
+            }
+            return Ok(());
         }
+    }
+    if tx.is_some() {
+        return Err(refused());
     }
     review.id = format!("pub-{}", hex(&random_bytes()?));
     let decision = Decision {

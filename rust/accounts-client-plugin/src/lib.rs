@@ -905,7 +905,7 @@ async fn read_chosen(handle: u64) -> Result<Vec<u8>> {
 struct Accounts;
 
 impl ApiHandler for Accounts {
-    async fn publish_into(&self, tx: u64, plan: api::PublishPlan) -> Result<()> {
+    async fn publish_into(&self, tx: Option<u64>, plan: api::PublishPlan) -> Result<()> {
         publication::request(tx, plan).await
     }
 

@@ -10,10 +10,6 @@
   "network": {
     "name": "Accounts",
     "interfaces": [
-      "auth-delg",
-      "http",
-      "ipfs",
-      "packages",
       "setcode"
     ],
     "cpp": [

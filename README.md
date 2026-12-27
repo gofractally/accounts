@@ -47,7 +47,7 @@ See the [API guide](docs/API.md) for queries, permissions and account creation m
 
 ## Compatibility for this branch
 
-The [next platform revision](https://github.com/gofractally/psibase/tree/070cd62c8f1491d6291600ae4a40209cf19d70ac) supplies the publication interfaces in [dependencies.lock](dependencies.lock). The existing `pside-system` kit can run the browser tests. Its build catalog predates the five-argument `setCode`, `setEntry` and Files’ `followEntry`, so its dependency check blocks a complete build. Use the platform workspace for native builds until the matching SDK is released. Verify the refreshed SDK and update [pside.lock](pside.lock) before distributing a standalone release.
+The [next platform revision](https://github.com/gofractally/psibase/tree/070cd62c8f1491d6291600ae4a40209cf19d70ac) supplies the publication interfaces in [dependencies.lock](dependencies.lock). The existing `pside-system` kit can run the browser tests. Its build catalog predates the five-argument `setCode` and `setEntry`, so its dependency check blocks a complete build. Use the platform workspace for native builds until the matching SDK is released. Verify the refreshed SDK and update [pside.lock](pside.lock) before distributing a standalone release.
 
 ## Psibase workspace
 

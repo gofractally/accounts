@@ -90,6 +90,14 @@ pub use live::{Asking, AskingPages, TrustedApp, TrustedPages};
 use psibase_client_plugin::interface;
 use psio::{JsonText, PsszPack, PsszUnpack, ToPsszSchema};
 
+/// The proposed App Store card as shown during review.
+#[derive(Debug, Default, Clone, PartialEq, Eq, PsszPack, PsszUnpack, ToPsszSchema, JsonText)]
+pub struct PublicationCard {
+    pub title: String,
+    pub summary: String,
+    pub category: String,
+}
+
 /// Inputs for one explicit, atomic publication. Schemas are packed ServiceSchema values.
 #[derive(Debug, Clone, PartialEq, Eq, PsszPack, PsszUnpack, ToPsszSchema, JsonText)]
 pub struct PublishPlan {
@@ -98,7 +106,7 @@ pub struct PublishPlan {
     pub folder_id: [u8; 36],
     pub code: Vec<[u8; 32]>,
     pub schemas: Vec<Vec<u8>>,
-    pub listing: Option<(String, String, String)>,
+    pub listing: Option<PublicationCard>,
 }
 
 /// Shown only by Accounts. No caller-supplied URL or display HTML.
@@ -203,8 +211,8 @@ pub const CHOOSE_TITLE: &str = "Choose the program";
 
 interface! {
     pub trait Api = "accounts" {
-        /// Review a complete publication once. Only the asking plugin may submit.
-        fn publish_into(tx: u64, plan: PublishPlan);
+        /// With no handle, request a one-use review of the code and page entry. With a handle, consume it to append only those setcode actions.
+        fn publish_into(tx: Option<u64>, plan: PublishPlan);
         /// Read the exact request selected by the Accounts approval view.
         fn publication(id: String) -> PublishedReview;
         /// Consume a decision from the Accounts approval view on the next matching request.

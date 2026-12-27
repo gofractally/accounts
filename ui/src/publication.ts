@@ -57,12 +57,12 @@ export async function presentPublication(root: HTMLElement, search: string, host
 
         const owner = "@" + row.account;
         const effects = document.createElement("ul");
-        effects.append(text("li", "Publish these pages at " + owner + " and replace the folder at /site."));
+        effects.append(text("li", "Set the page entry for " + owner + " to this folder. Files asks separately before replacing /site."));
         if (row.code.length) {
-            effects.append(text("li", "Install the service code and API schema on " + owner + ". This code can change the app’s data."));
+            effects.append(text("li", "Authorize the exact service code for " + owner + ". This code can change the app’s data."));
         }
         if (row.code.length === 2) {
-            effects.append(text("li", "Create " + owner + "+1 if needed, install its query service and schema, and route " + owner + " requests to it."));
+            effects.append(text("li", "Authorize the query code for " + owner + "+1. This requires an existing query account and route."));
         }
         const listing = document.createElement("section");
         if (row.title) {
@@ -104,7 +104,7 @@ export async function presentPublication(root: HTMLElement, search: string, host
             effects,
             ...(row.title ? [listing] : []),
             files,
-            text("p", "Your decision covers only these changes, together in one transaction. It grants no future access."),
+            text("p", "This approves the code and page entry once. Files and App Store review their own changes separately."),
             controls,
         );
     } catch {
