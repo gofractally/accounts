@@ -6,7 +6,19 @@
   },
   "dependencies": {
     "setcode": {
-      "reason": "Inspect and install the program approved by an account owner."
+      "reason": "Install authorized code and set the owner’s site entry."
+    },
+    "auth-delg": {
+      "reason": "Create the optional query subaccount and let it record its own schema."
+    },
+    "http": {
+      "reason": "Route the app’s requests to its query service."
+    },
+    "ipfs": {
+      "reason": "Verify staged content and retain the published folder."
+    },
+    "packages": {
+      "reason": "Record the schema for each installed module."
     }
   }
 }

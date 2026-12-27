@@ -1,10 +1,39 @@
 {
   "format": 1,
   "interfaces": {
-    "setcode": {
-      "sha256": "68a90802023cd87aefa9678f3f8ee68b7318c59f34fc0394856132d781074c8f",
+    "auth-delg": {
+      "sha256": "cc2f9228fbea342f508af9bd0db7cf8a98d8bbc973861124347f3c1a0b948b1f",
       "methods": [
-        "setCode"
+        "actAs",
+        "newAccount"
+      ]
+    },
+    "http": {
+      "sha256": "cd1ecacc39fcc05c427144814de9494187b669e814014734a751d95f8cdd4b7e",
+      "methods": [
+        "registerServer"
+      ]
+    },
+    "ipfs": {
+      "sha256": "077f8243de612faa4c8643d01c3de639765cca889c00ddea1ed4d9192f7ab41f",
+      "methods": [
+        "deploy",
+        "followEntry",
+        "setPathIf"
+      ]
+    },
+    "packages": {
+      "sha256": "6e0bfe8b7dfc1295b2f3ea102061717e217d08bac84cb426b18019a489985695",
+      "methods": [
+        "setSchema"
+      ]
+    },
+    "setcode": {
+      "sha256": "ba8242b4bc3a24bc222af02a2666caa8f1470fae75d09b9bb13eecc3f0b03d21",
+      "methods": [
+        "authCode",
+        "setCode",
+        "setEntry"
       ]
     }
   },

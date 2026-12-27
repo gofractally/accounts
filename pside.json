@@ -2,10 +2,18 @@
   "name": "Accounts",
   "format": "network-v1",
   "entry": "ui/src/main.ts",
-  "web": {},
+  "web": {
+    "workers": {
+      "approve.js": "ui/src/approve.ts"
+    }
+  },
   "network": {
     "name": "Accounts",
     "interfaces": [
+      "auth-delg",
+      "http",
+      "ipfs",
+      "packages",
       "setcode"
     ],
     "cpp": [

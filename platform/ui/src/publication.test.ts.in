@@ -1,0 +1,3 @@
+import { expect, it } from "vitest";
+import { publicationCases } from "../../app/tests/publication-cases";
+publicationCases(it, (actual, expected) => expect(actual).toEqual(expected));

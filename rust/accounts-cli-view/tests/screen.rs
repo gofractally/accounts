@@ -12,7 +12,10 @@ use accounts_cli_view::model::{
     Step, NOT_FOLLOWED, PROGRAM,
 };
 use accounts_cli_view::queries;
-use accounts_client_api::{always, question, Asking, Chosen, TrustedApp};
+use accounts_client_api::{
+    always, no_pages_note, no_pages_question, pages_always, pages_note, pages_question, question,
+    Asking, AskingPages, Chosen, TrustedApp, TrustedPages,
+};
 use accounts_client_plugin::query::{Decisions, Root};
 use psibase_client_plugin::live::Live;
 
@@ -22,6 +25,9 @@ struct Dummy {
     program: ProgramState,
     requests: Vec<Asking>,
     trusted: Vec<TrustedApp>,
+    /// The same two about an account's pages.
+    page_requests: Vec<AskingPages>,
+    trusted_pages: Vec<TrustedPages>,
     /// What the person chooses, each time asked (none left: nothing).
     picks: Vec<Chosen>,
     /// Why sending fails; none: it does not.
@@ -37,6 +43,10 @@ struct Dummy {
 }
 
 const NOW: u64 = 1_781_000_000;
+/// The kind the dummy's rows of trusts to publish say they are about. It
+/// is the plugin's to say and the view's to hand back: a number no view
+/// has of its own.
+const KIND: u8 = 9;
 
 impl Dummy {
     /// What became of `ask`, and whether the rows changed by it.
@@ -70,6 +80,19 @@ impl Dummy {
                 if let Some(why) = self.answer_fails.take() {
                     return (Some(Heard::Answered(Err(why))), false);
                 }
+                // A request about pages: a trust of its own list.
+                if let Some(at) = self.page_requests.iter().position(|r| r.id == id) {
+                    let request = self.page_requests.remove(at);
+                    if allow && always {
+                        self.trusted_pages.push(TrustedPages {
+                            account: request.account,
+                            app: request.app,
+                            kind: KIND,
+                            since: NOW,
+                        });
+                    }
+                    return (Some(Heard::Answered(Ok(()))), true);
+                }
                 let at = self.requests.iter().position(|r| r.id == id).unwrap();
                 let request = self.requests.remove(at);
                 if allow && always {
@@ -85,6 +108,13 @@ impl Dummy {
                 self.did.push(format!("distrust {account} {app}"));
                 self.trusted
                     .retain(|t| t.account != account || t.app != app);
+                (Some(Heard::Distrusted(Ok(()))), true)
+            }
+            Ask::DistrustEntry { account, app, kind } => {
+                self.did
+                    .push(format!("distrust-entry {account} {app} {kind}"));
+                self.trusted_pages
+                    .retain(|t| t.account != account || t.app != app || t.kind != kind);
                 (Some(Heard::Distrusted(Ok(()))), true)
             }
             Ask::Leave => {
@@ -133,6 +163,8 @@ impl Open {
             decisions: Decisions {
                 asked: self.dummy.requests.clone(),
                 trusted: self.dummy.trusted.clone(),
+                asked_pages: self.dummy.page_requests.clone(),
+                trusted_pages: self.dummy.trusted_pages.clone(),
             },
         };
         let followed = !self.dummy.unfollowed;
@@ -148,10 +180,14 @@ impl Open {
         };
         let requests = item(queries::requests::Variables {}.request().unwrap());
         let trusted = item(queries::trusted::Variables {}.request().unwrap());
+        let page_requests = item(queries::page_requests::Variables {}.request().unwrap());
+        let trusted_pages = item(queries::trusted_pages::Variables {}.request().unwrap());
         // (Nobody signed in: the view opens no query, and is handed nothing.)
         if !self.model.user.is_empty() {
             self.model.requests_item(Ok(requests));
             self.model.trusted_item(Ok(trusted));
+            self.model.page_requests_item(Ok(page_requests));
+            self.model.trusted_pages_item(Ok(trusted_pages));
         }
     }
 
@@ -339,7 +375,7 @@ fn a_file_that_is_no_program_is_refused_in_plain_words_and_cannot_be_sent() {
     );
     let opened = open.press("i").text();
     assert!(
-        opened.contains("    What the check said   This file is not a WebAssembly program (magic header not detected)."),
+        opened.contains("    What the check said          This file is not a WebAssembly program (magic header not detected)."),
         "{opened}"
     );
     open.press("i");
@@ -389,13 +425,13 @@ fn a_program_is_shown_before_it_is_sent_and_sent_only_on_the_confirming_key() {
     );
     // The technical facts are in Details, closed, and nowhere else.
     assert!(
-        !text.contains("93a4") && !text.contains("bytes") && !text.contains("Fingerprint"),
+        !text.contains("93a4") && !text.contains("bytes") && !text.contains("fingerprint"),
         "{text}"
     );
+    // Which hash it is: the file's own. Every value starts in one column.
     let opened = open.press("i").text();
     assert!(
-        opened.contains("  ▾ Details (i)\n    File          service.wasm\n    Size          8 bytes (8 bytes)\n    Fingerprint   93a4 4bbb 96c7 5121")
-            && opened.contains("(SHA-256)"),
+        opened.contains("  ▾ Details (i)\n    File                         service.wasm\n    Size                         8 bytes (8 bytes)\n    File fingerprint (SHA-256)   93a4 4bbb 96c7 5121 8e4c 00d4 79e4 c143 5812 2a38 9acc a162 05b1 e4d0 dc5f 9476\n"),
         "{opened}"
     );
 
@@ -492,8 +528,8 @@ fn what_the_network_says_of_a_file_it_does_not_take_is_a_plain_sentence_with_its
         let opened = open.press("i").text();
         assert!(
             opened.contains(&format!(
-                "  ▾ Details (i)\n    File          service.wasm\n"
-            )) && opened.contains(&format!("\n    What the network said   {said}")),
+                "  ▾ Details (i)\n    File                         service.wasm\n"
+            )) && opened.contains(&format!("\n    What the network said        {said}")),
             "{opened}"
         );
         assert!(opened.contains(words), "{opened}");
@@ -539,6 +575,16 @@ fn another_apps_request_is_the_plugins_question_and_takes_the_screen() {
         "{text}"
     );
     assert!(open.press("i").text().contains("2.0 KB (2048 bytes)"));
+    // Which hash a request shows: the chain's, of the code as it is stored; no file's. Every value
+    // starts in one column, and nothing follows the hash.
+    let opened = open.text();
+    assert!(
+        opened.ends_with(&format!(
+            "  ▾ Details (i)\n    Asked                                    {}\n    Size of the new program                  2.0 KB (2048 bytes)\n    Code hash (SHA-256 of the stored code)   abab abab abab abab abab abab abab abab abab abab abab abab abab abab abab abab",
+            when(1_780_000_000)
+        )),
+        "{opened}"
+    );
     // No other key answers, and the tabs are not reached past it.
     open.press("Enter").press("Right").press("x").press("Esc");
     assert!(open.dummy.did.is_empty());
@@ -731,8 +777,14 @@ fn the_words_are_the_pages() {
     // What both views say in the same words: read from the page's source. (Replacing the program from a file
     // is the terminal's alone now: the page's design has it in the App Store, ui/SPEC.md `services.replace`.
     // The page explains nothing in sentences any more; the terminal's two explaining lines are its own.)
-    let page =
-        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/page.ts")).unwrap();
+    // Look beside cli-view in the platform, or beside rust in this repository.
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let page = if dir.join("../ui").is_dir() {
+        dir.join("../ui/src/page.ts")
+    } else {
+        dir.join("../../ui/src/page.ts")
+    };
+    let page = std::fs::read_to_string(page).unwrap();
     // (Why the person may act as the account: the page's word for "signed in as it", as its table has it.)
     assert!(
         page.contains("    self: \"Signed in\",\n"),
@@ -866,4 +918,267 @@ fn an_answer_that_cannot_be_read_is_said_and_what_was_shown_stays() {
         "{text}"
     );
     assert!(open.model.failed);
+}
+
+// ------------------------------------------------------ an account's pages
+//
+// The requests of other apps to publish an account's pages or to take them
+// down, and the apps always trusted to publish them: rows of their own in
+// the plugin, and lists of their own here. One thing is held by each test.
+
+const FOLDER_ID: &str = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi";
+const ASKED: u64 = 1_780_000_000;
+
+/// A request to publish `account`'s pages, as the plugin says it.
+fn pages(id: &str, app: &str, account: &str, asked_at: u64) -> AskingPages {
+    AskingPages {
+        id: id.into(),
+        app: app.into(),
+        account: account.into(),
+        question: pages_question(app, account),
+        note: pages_note(account),
+        always: pages_always(app, account),
+        folder_id: FOLDER_ID.into(),
+        asked_at,
+    }
+}
+
+/// A request to take `account`'s pages down: no words for a choice that is
+/// remembered, and no folder.
+fn no_pages(id: &str, app: &str, account: &str, asked_at: u64) -> AskingPages {
+    AskingPages {
+        question: no_pages_question(app, account),
+        note: no_pages_note(account),
+        always: String::new(),
+        folder_id: String::new(),
+        ..pages(id, app, account, asked_at)
+    }
+}
+
+fn open_with(page_requests: Vec<AskingPages>) -> Open {
+    Open::new(
+        "alice",
+        Dummy {
+            page_requests,
+            ..Dummy::default()
+        },
+    )
+}
+
+fn trusts() -> Dummy {
+    Dummy {
+        trusted: vec![TrustedApp {
+            account: "alice".into(),
+            app: "shop".into(),
+            since: 1_779_000_000,
+        }],
+        trusted_pages: vec![TrustedPages {
+            account: "alice".into(),
+            app: "files".into(),
+            kind: KIND,
+            since: 1_779_000_000,
+        }],
+        ..Dummy::default()
+    }
+}
+
+#[test]
+fn a_request_to_publish_pages_is_the_plugins_question_with_what_it_does_under_it() {
+    let open = open_with(vec![pages("p1", "files", "alice", ASKED)]);
+    let text = open.text();
+    assert!(
+        text.contains("\nAllow files to publish the pages of alice?\nEveryone who opens alice gets these pages.\n\n  [ ] Always trust files to publish the pages of alice   (t)\n\n  a   Allow\n  d   Don't allow\n\n  ▸ Details (i)"),
+        "{text}"
+    );
+}
+
+#[test]
+fn the_folder_of_the_pages_is_shown_by_its_id_as_the_plugin_says_it() {
+    let mut open = open_with(vec![pages("p1", "files", "alice", ASKED)]);
+    let opened = open.press("i").text();
+    assert!(
+        opened.ends_with(&format!(
+            "  ▾ Details (i)\n    Asked       {}\n    Folder id   {FOLDER_ID}",
+            when(ASKED)
+        )),
+        "{opened}"
+    );
+}
+
+#[test]
+fn ticked_and_allowed_a_request_to_publish_is_answered_with_always() {
+    let mut open = open_with(vec![pages("p1", "files", "alice", ASKED)]);
+    open.press("t").press("a");
+    assert_eq!(open.dummy.did, ["answer p1 allow always"]);
+}
+
+#[test]
+fn taking_pages_down_is_shown_with_no_choice_to_remember() {
+    let open = open_with(vec![no_pages("p1", "files", "alice", ASKED)]);
+    let text = open.text();
+    assert!(
+        text.contains("\nAllow files to take down the pages of alice?\nalice will have no pages.\n\n  a   Allow\n  d   Don't allow\n\n  ▸ Details (i)"),
+        "{text}"
+    );
+}
+
+#[test]
+fn the_key_for_always_does_nothing_where_no_such_choice_is_offered() {
+    let mut open = open_with(vec![no_pages("p1", "files", "alice", ASKED)]);
+    open.press("t");
+    assert!(!open.model.always);
+}
+
+#[test]
+fn the_hint_names_no_key_for_always_where_no_such_choice_is_offered() {
+    let open = open_with(vec![no_pages("p1", "files", "alice", ASKED)]);
+    assert_eq!(open.model.hint(), "a allow   d don't allow   i details");
+}
+
+#[test]
+fn taking_pages_down_names_no_folder() {
+    let mut open = open_with(vec![no_pages("p1", "files", "alice", ASKED)]);
+    let opened = open.press("i").text();
+    assert!(
+        opened.ends_with(&format!("  ▾ Details (i)\n    Asked   {}", when(ASKED))),
+        "{opened}"
+    );
+}
+
+#[test]
+fn a_box_ticked_for_another_request_is_not_said_for_taking_pages_down() {
+    let mut open = open_with(vec![
+        pages("p1", "files", "alice", ASKED),
+        no_pages("p2", "files", "alice", ASKED + 60),
+    ]);
+    // Ticked for the first, which is then decided elsewhere.
+    open.press("t");
+    open.dummy.page_requests.remove(0);
+    open.pushed();
+    open.press("a");
+    assert_eq!(open.dummy.did, ["answer p2 allow"]);
+}
+
+#[test]
+fn the_oldest_request_is_shown_first_whichever_it_is_about() {
+    let open = Open::new(
+        "alice",
+        Dummy {
+            requests: vec![request("r1", "shop", "alice")],
+            page_requests: vec![pages("p1", "files", "alice", ASKED - 1000)],
+            ..Dummy::default()
+        },
+    );
+    let text = open.text();
+    assert!(
+        text.contains("\nAllow files to publish the pages of alice?\n"),
+        "{text}"
+    );
+}
+
+#[test]
+fn the_requests_that_wait_are_counted_whichever_they_are_about() {
+    let open = open_with(vec![
+        pages("p1", "files", "alice", ASKED),
+        no_pages("p2", "shop", "alice", ASKED + 60),
+    ]);
+    let text = open.text();
+    assert!(
+        text.contains(
+            "\nEveryone who opens alice gets these pages.\n1 more request waits after this one.\n"
+        ),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_presented_request_about_pages_comes_first() {
+    let mut open = Open::new(
+        "alice",
+        Dummy {
+            requests: vec![request("r1", "shop", "alice")],
+            page_requests: vec![pages("p1", "files", "alice", ASKED + 500)],
+            ..Dummy::default()
+        },
+    );
+    open.model.present("p1");
+    let text = open.text();
+    assert!(
+        text.contains("\nAllow files to publish the pages of alice?\n")
+            && !text.contains("decided already"),
+        "{text}"
+    );
+}
+
+/// THE FAULT THIS HOLDS OFF: the view is opened for a request about pages,
+/// the query of the requests about a program answers first (with none), and
+/// the request is called "decided already" before the query that has it
+/// answered at all.
+#[test]
+fn a_presented_request_is_not_called_decided_before_both_lists_are_known() {
+    let mut open = Open::new("", Dummy::default());
+    open.model.signed_in("alice");
+    open.model.present("p1");
+    let root = Root {
+        user: "alice".into(),
+        decisions: Decisions::default(),
+    };
+    open.model.requests_item(Ok(Live {
+        block: 0,
+        pending: false,
+        followed: true,
+        answer: psio::graphql::service::answer(
+            &root,
+            &queries::requests::Variables {}.request().unwrap(),
+            &psio::graphql::Limits::default(),
+        ),
+    }));
+    let text = open.text();
+    assert!(!text.contains("decided already"), "{text}");
+}
+
+#[test]
+fn no_list_of_apps_trusted_to_publish_is_shown_where_there_is_none() {
+    let open = Open::new("alice", Dummy::default());
+    let text = open.text();
+    assert!(
+        text.ends_with("\n  No app is trusted.") && !text.contains("publish pages"),
+        "{text}"
+    );
+}
+
+#[test]
+fn the_apps_trusted_to_publish_pages_are_a_list_of_their_own_under_the_others() {
+    let open = Open::new("alice", trusts());
+    let text = open.text();
+    assert!(
+        text.ends_with(&format!(
+            "\n> @{:<14} since {}   (x: remove)\n\nApps you always trust to publish pages\n  These apps publish the pages of an account of yours without asking you each time.\n  @{:<14} since {}   (x: remove)",
+            "shop",
+            when(1_779_000_000),
+            "files",
+            when(1_779_000_000)
+        )),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_trust_to_publish_is_taken_back_by_itself_with_the_kind_its_row_says() {
+    let mut open = Open::new("alice", trusts());
+    open.press("Down").press("x");
+    assert_eq!(
+        open.dummy.did,
+        [format!("distrust-entry alice files {KIND}")]
+    );
+}
+
+#[test]
+fn the_selection_is_on_an_app_that_is_there_after_the_last_of_its_list_went() {
+    let mut open = Open::new("alice", trusts());
+    let after = open.press("Down").press("x").text();
+    assert!(
+        after.contains("\n> @shop") && !after.contains("publish pages"),
+        "{after}"
+    );
 }
