@@ -4,9 +4,9 @@
 //! ACCOUNTS IS THE FRONT OF `setcode` (the broker's `FRONT`): setcode has no
 //! client plugin of its own, and this plugin builds its actions. Step 0 is
 //! one of them: `set_code(account, code, tx)`, the chain's
-//! `setcode::setCode(service, vmType, vmVersion, code)`. On the chain
-//! nothing is different: the action is sent by the account whose program it
-//! replaces.
+//! `setcode::setCode(service, vmType, vmVersion, inflatedSize, code)`. The
+//! plugin accepts raw Wasm, checks the user’s approval against that file and
+//! sends its byte length and a complete Brotli stream to SetCode.
 //!
 //! WHO MAY ASK FOR IT:
 //!

@@ -394,14 +394,15 @@ pub fn needed(failure: &str) -> String {
     rest.split_once(": ").unwrap().0.to_string()
 }
 
-/// `setcode::setCode(account, 0, 0, code)` as the service's own wrapper packs it.
+/// `setcode::setCode(account, 0, 0, inflatedSize, code)` as the service's own wrapper packs it.
 pub fn packed(account: &str, code: &[u8]) -> Vec<u8> {
     psibase::services::setcode::Wrapper::pack()
         .setCode(
             AccountNumber::from_exact(account).unwrap(),
             0,
             0,
-            code.to_vec().into(),
+            code.len() as u32,
+            psibase::code_not_compressed(code).into(),
         )
         .rawData
         .to_vec()

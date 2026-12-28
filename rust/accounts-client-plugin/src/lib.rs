@@ -501,7 +501,9 @@ fn set_code_action(service: AccountNumber, code: &[u8]) -> (&'static str, Vec<u8
         service,
         vmType: 0,
         vmVersion: 0,
-        code: code.to_vec().into(),
+        // The approval covers the raw module. Encode it once for chain storage.
+        inflatedSize: u32::try_from(code.len()).expect("checked by check_code"),
+        code: psibase::code_not_compressed(code).into(),
     });
     (<setCode as psio::interface::Method>::NAME, data)
 }

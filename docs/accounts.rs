@@ -65,7 +65,7 @@ fn newNamed() {}
 /// @action preapproveAcc
 /// @brief Preapprove an account name for allocation.
 /// @param name Name to exempt from the usual allocation checks.
-/// @auth Accounts or the name market service.
+/// @auth The primary account preapproves its own subaccounts. Only Accounts may preapprove a primary name.
 /// @return No value.
 fn preapproveAcc() {}
 

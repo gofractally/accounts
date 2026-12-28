@@ -1,0 +1,22 @@
+account = "accounts"
+
+[plugin]
+source = "rust/accounts-client-plugin"
+
+[cli]
+source = "rust/accounts-cli-view"
+
+[service]
+source = "services/Accounts.cpp"
+
+[query]
+source = "services/RAccounts.cpp"
+
+[pages]
+source = "site"
+entry = "ui/src/main.ts"
+single-page = true
+
+[pages.policy]
+style-src = "'self'"
+frame-src = "supervisor.{{root}}"

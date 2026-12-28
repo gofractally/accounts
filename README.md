@@ -5,7 +5,7 @@ Manage account ownership and access, review requests to update code and manage t
 ## Open in PsiDE
 
 1. Choose **Open from GitHub**, enter **gofractally/accounts** and open the main branch in a PsiDE kit matching [pside.lock](pside.lock).
-2. Open **Tests** to run all 83 browser tests, a group or an individual case. The tests use the real page, prepared queries and recorded plugin responses with simulated Home sessions. They do not need a live chain or access to your keys.
+2. Choose **Tests** → **Run all** or run `psidk test .` for all 83 browser tests. Use `psidk test . --list` to find names for `--suite` or `--case`. The tests use the real page, prepared queries and recorded plugin responses with simulated Home sessions. They do not need a live chain or access to your keys.
 3. Open **Dependencies** to check the SetCode interface. **Build** compiles the C++ service pair, Rust client plugin, terminal view and web app with the pinned SDK.
 4. Choose **Run in Home** on a private TestUsers chain. Review and confirm replacement of the system package. Check the profile, security and service tabs as a development account.
 
@@ -15,12 +15,12 @@ Accounts controls a core chain service. Use a disposable development chain for e
 
 | Path | Purpose |
 | --- | --- |
-| [pside.json](pside.json) | Build order, web entry and native service sources |
+| [app.toml](app.toml) | Build targets, web entry and native service sources |
 | [services](services) | Accounts and query implementations, shared HTTP support and published ABIs |
 | [network.json](network.json) and [services/package.json](services/package.json) | Accounts site and AccountsService metadata for the development node |
 | [rust](rust) | Client API, client plugin, terminal view and optional Cargo tests |
 | [ui/src](ui/src) | Home page, account routing, plugin queries and binary fixtures |
-| [tests/pside.json](tests/pside.json) | Browser suites owned by this repository |
+| [tests/suite.json](tests/suite.json) | Browser suites owned by this repository |
 | [dependencies.lock](dependencies.lock) and [deps](deps) | Reviewed SetCode interface |
 | [native](native) | Optional maintainer sources and regeneration tools |
 

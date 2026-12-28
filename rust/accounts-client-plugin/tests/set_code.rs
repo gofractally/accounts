@@ -102,7 +102,8 @@ fn accounts_own_view_sends_one_transaction_with_setcodes_action_packed_as_the_se
     let read: setCode = psio::from_pssz(&host.submitted[0][0].data).unwrap();
     assert_eq!(read.service.to_string(), "alice");
     assert_eq!((read.vmType, read.vmVersion), (0, 0));
-    assert_eq!(read.code.to_vec(), MODULE);
+    assert_eq!(read.inflatedSize as usize, MODULE.len());
+    assert_eq!(read.code.to_vec(), psibase::code_not_compressed(MODULE));
     // Nobody is asked by the plugin, and no word is said: it is accounts' own transaction.
     assert!(host.allowed.is_empty() && host.presented.is_empty());
     assert_eq!(host.store.len("Asked"), 0);
