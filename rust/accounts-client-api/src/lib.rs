@@ -95,6 +95,15 @@ pub struct Chosen {
 /// What the host's chooser says it is for.
 pub const CHOOSE_TITLE: &str = "Choose the program";
 
+/// A generated frame for a picture supplied by the caller.
+#[derive(Debug, Clone, Default, PartialEq, Eq, PsszPack, PsszUnpack, ToPsszSchema, JsonText)]
+pub struct Ring {
+    /// The issuer's ring and metal centre, without an embedded image.
+    pub svg: String,
+    /// Diameter of the centred picture in hundredths of a percent of the box.
+    pub inside: u32,
+}
+
 /// The two exact spellings used to derive a token's generated artwork.
 #[derive(Debug, Clone, PartialEq, Eq, PsszPack, PsszUnpack, ToPsszSchema, JsonText)]
 pub struct CoinKey {
@@ -106,6 +115,8 @@ interface! {
     pub trait Api = "accounts" {
         /// Recipe 1 robot and rim. Pure, in request order. Up to 64 names per call.
         fn pictures(accounts: Vec<String>, size: u32) -> Vec<String>;
+        /// Recipe 1 frames in request order. Up to 64 names. Invalid labels give an empty ring.
+        fn rings(accounts: Vec<String>, size: u32) -> Vec<Ring>;
         /// Recipe 1 generated fronts, in request order. Up to 64 tokens per call.
         fn coins(tokens: Vec<CoinKey>, size: u32) -> Vec<String>;
         fn login(user: String, service: String, chain: String);

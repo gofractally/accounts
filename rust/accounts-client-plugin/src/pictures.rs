@@ -8,6 +8,7 @@ mod angles;
 mod parts;
 mod token;
 
+use crate::api::Ring;
 use angles::{Direction, BEADS, NOTCH, TICKS};
 use std::fmt::{self, Display, Write};
 
@@ -23,6 +24,24 @@ pub fn pictures(accounts: Vec<String>, size: u32) -> Vec<String> {
     batch(accounts, size, |name, size| draw(name, None, size))
 }
 
+/// The caller draws its own circular image over the centre. The Accounts
+/// plugin never receives an image URL or the image bytes.
+pub fn rings(accounts: Vec<String>, size: u32) -> Vec<Ring> {
+    batch(accounts, size, |name, size| {
+        if name.is_empty() || invalid(&name) {
+            return Ring::default();
+        }
+        let mut svg = String::with_capacity(1024);
+        let rim = paint_rim(&mut svg, &name, None, size);
+        rim.disc(&mut svg, &tone(rim.metal, 12));
+        svg.push_str("</svg>");
+        // The stroke straddles the circle. Its full width comes off the
+        // diameter. One viewBox unit equals one percent of the image.
+        let inside = num(2.0 * rim.inner - rim.stroke_width()).0 as u32;
+        Ring { svg, inside }
+    })
+}
+
 /// Draw the default faces of tokens that have no chosen picture. The token
 /// name is the issuer's own part of the label, or # and the token number.
 pub fn coins(tokens: Vec<(String, String)>, size: u32) -> Vec<String> {
@@ -31,7 +50,7 @@ pub fn coins(tokens: Vec<(String, String)>, size: u32) -> Vec<String> {
     })
 }
 
-fn batch<T>(values: Vec<T>, size: u32, render: impl Fn(T, u32) -> String) -> Vec<String> {
+fn batch<T, R>(values: Vec<T>, size: u32, render: impl Fn(T, u32) -> R) -> Vec<R> {
     if values.len() > MAX_BATCH {
         return Vec::new();
     }
@@ -368,10 +387,30 @@ fn label(out: &mut String, name: &str) {
     }
 }
 
-fn draw(name: String, token: Option<String>, size: u32) -> String {
-    if invalid(&name) || token.as_deref().is_some_and(invalid) {
-        return String::new();
+struct Rim {
+    inner: f64,
+    metal: Colour,
+    row: bool,
+}
+
+impl Rim {
+    fn stroke_width(&self) -> f64 {
+        if self.row {
+            2.5
+        } else {
+            1.2
+        }
     }
+
+    fn disc(&self, out: &mut String, field: &Hsl) {
+        let width = num(self.stroke_width());
+        let stroke = tone(self.metal, -30);
+        let radius = num(self.inner);
+        write!(out,r#"<circle cx="50" cy="50" r="{radius}" fill="{field}" stroke="{stroke}" stroke-width="{width}"/>"#).unwrap();
+    }
+}
+
+fn paint_rim(out: &mut String, name: &str, token: Option<&str>, size: u32) -> Rim {
     use Blank::*;
     use Edge::*;
     let ring = psibase::sha256(name.as_bytes());
@@ -387,6 +426,23 @@ fn draw(name: String, token: Option<String>, size: u32) -> String {
     let line = if row { 3.0 } else { 1.5 };
     let rim = blank.fits() - line - 0.25;
     let inner = rim - band;
+    write!(out,r#"<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 100 100" role="img" aria-label=""#).unwrap();
+    label(out, name);
+    if let Some(token) = token {
+        out.push('.');
+        label(out, token);
+    }
+    out.push_str("\">");
+    blank.paint(out, line, metal);
+    edge.paint(out, inner, rim, metal, row);
+    Rim { inner, metal, row }
+}
+
+fn draw(name: String, token: Option<String>, size: u32) -> String {
+    if invalid(&name) || token.as_deref().is_some_and(invalid) {
+        return String::new();
+    }
+    let row = size < LARGE_FROM;
     let mut out = String::with_capacity(if token.is_some() {
         4096
     } else if row {
@@ -394,15 +450,8 @@ fn draw(name: String, token: Option<String>, size: u32) -> String {
     } else {
         12288
     });
-    write!(out,r#"<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 100 100" role="img" aria-label=""#).unwrap();
-    label(&mut out, &name);
-    if let Some(token) = &token {
-        out.push('.');
-        label(&mut out, token);
-    }
-    out.push_str("\">");
-    blank.paint(&mut out, line, metal);
-    edge.paint(&mut out, inner, rim, metal, row);
+    let rim = paint_rim(&mut out, &name, token.as_deref(), size);
+    let inner = rim.inner;
     // 0xff cannot occur in UTF-8. A token is hashed with one such
     // separator; a robot has two. The issuer alone selects the rim.
     let mut bytes = name.into_bytes();
@@ -417,10 +466,7 @@ fn draw(name: String, token: Option<String>, size: u32) -> String {
         Some(f) => &f.field,
         None => &Hsl(pick(&digest, 0, parts::FIELD)),
     };
-    let width = if row { "2.5" } else { "1.2" };
-    let stroke = tone(metal, -30);
-    let radius = num(inner);
-    write!(out,r#"<circle cx="50" cy="50" r="{radius}" fill="{field}" stroke="{stroke}" stroke-width="{width}"/>"#).unwrap();
+    rim.disc(&mut out, field);
     if let Some(f) = face {
         f.paint(&mut out, inner, row);
         out.push_str("</svg>");
@@ -444,6 +490,9 @@ fn draw(name: String, token: Option<String>, size: u32) -> String {
     ] {
         pick(&robot, word, choices).paint(&mut out, paint, row);
     }
+    let width = num(rim.stroke_width());
+    let stroke = tone(rim.metal, -30);
+    let radius = num(inner);
     write!(out,r#"</g><circle cx="50" cy="50" r="{radius}" fill="none" stroke="{stroke}" stroke-width="{width}"/></svg>"#).unwrap();
     out
 }
@@ -503,6 +552,70 @@ mod tests {
             let text: String = digest.iter().map(|b| format!("{b:02x}")).collect();
             assert_eq!(text, expected, "{name} at {size} px");
         }
+    }
+
+    #[test]
+    fn recipe_one_picture_frames() {
+        // Recipe 1 from 6afecc2e62, picture on the issuer side with the
+        // image omitted. Its original image width gives the inside value.
+        for (name, size, inside, expected) in [
+            (
+                "alice",
+                0,
+                5600,
+                "903e5870d22d0e261de4f935c8e0adf2b80cba3d324192fa687116ee13e5a754",
+            ),
+            (
+                "alice",
+                48,
+                6030,
+                "a91c9e9ab9e71ce91e056d5c86f9baeef6d924dfaf271fecfa8041dc504b2009",
+            ),
+            (
+                "#nl7nt5uncutia",
+                39,
+                6050,
+                "11d598de6218e2d8ee4752eba969a8ecd8d91fffbb13a64d3292e563b1f641f8",
+            ),
+            (
+                "#nl7nt5uncutia",
+                40,
+                6480,
+                "b86d8f3de48697ce7247ad4cdd24eb6b86b019ff16fe0373fb47343b8c56bd66",
+            ),
+            (
+                "alice+1",
+                u32::MAX,
+                7230,
+                "aa5fe48d182a57ae3d9b10d9e74d7f5775a4ce4a6b65588db083aa899b4b6324",
+            ),
+        ] {
+            let frames = rings(vec![name.to_owned()], size);
+            let frame = &frames[0];
+            assert_eq!(frame.inside, inside);
+            let digest = psibase::sha256(frame.svg.as_bytes());
+            let text: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+            assert_eq!(text, expected, "{name} at {size} px");
+        }
+    }
+
+    #[test]
+    fn frames_keep_invalid_slots_and_escape_labels() {
+        let names = vec![
+            "alice".into(),
+            String::new(),
+            "x".repeat(MAX_LABEL + 1),
+            "bad\0".into(),
+            "<&>".into(),
+            "alice".into(),
+        ];
+        let frames = rings(names.clone(), 0);
+        assert_eq!(frames, rings(names, 24));
+        assert_eq!(&frames[1..4], vec![Ring::default(); 3]);
+        assert!(frames[4].svg.contains(r#"aria-label="&lt;&amp;&gt;""#));
+        assert_eq!(frames[0], frames[5]);
+        assert_eq!(rings(vec!["alice".into(); MAX_BATCH], 24).len(), MAX_BATCH);
+        assert!(rings(vec!["alice".into(); MAX_BATCH + 1], 24).is_empty());
     }
 
     #[test]

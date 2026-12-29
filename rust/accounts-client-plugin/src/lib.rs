@@ -538,6 +538,10 @@ impl ApiHandler for Accounts {
         Ok(pictures::pictures(accounts, size))
     }
 
+    async fn rings(&self, accounts: Vec<String>, size: u32) -> Result<Vec<api::Ring>> {
+        Ok(pictures::rings(accounts, size))
+    }
+
     async fn coins(&self, tokens: Vec<api::CoinKey>, size: u32) -> Result<Vec<String>> {
         Ok(pictures::coins(
             tokens.into_iter().map(|key| (key.issuer, key.name)).collect(),
