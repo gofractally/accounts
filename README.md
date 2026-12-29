@@ -15,8 +15,15 @@ percent. Centre the circular picture over the frame at `inside / 100` percent
 of its width. For example, 5600 means 56%. An empty, oversized or invalid
 label yields an empty SVG and zero diameter at the same position.
 
+Use `backs(tokens, size)` for the issuer side. Send each `issuer`, its
+token’s `rim` inscription (one line, at most 16 UTF-8 bytes) and a `marked`
+flag. If the caller has the issuer’s mark, set `marked` to true and centre
+the image using the same `inside` diameter. Otherwise the returned SVG
+includes the issuer’s generated figure in the ring metal, with `inside`
+set to zero. An empty inscription leaves the entire edge visible.
+
 Call through the requesting app’s plugin using the typed Accounts proxy.
-All three reads run locally without fetching a photo, reading chain state
+All four reads run locally without fetching a photo, reading chain state
 or prompting for approval.
 
 Batch up to 64 entries. Size zero selects 24 pixels. Rows below 40 pixels

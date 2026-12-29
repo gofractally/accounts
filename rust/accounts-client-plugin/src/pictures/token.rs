@@ -100,6 +100,17 @@ impl Face {
             pose: pick(digest, 6, &[0, 1]),
         }
     }
+    /// Recipe 1 uses the empty token name for the issuer's figure, struck
+    /// in the ring's metal. Only a front carries marks below the figure.
+    pub fn struck(digest: &[u8; 32], metal: Colour) -> Self {
+        Self {
+            field: super::tone(metal, 12),
+            ink: super::tone(metal, -40),
+            marks: 0,
+            ..Self::new(digest)
+        }
+    }
+
     pub fn paint(&self, out: &mut String, inner: f64, row: bool) {
         let reach = inner - if row { 5.0 } else { 6.0 };
         let field = &self.field;

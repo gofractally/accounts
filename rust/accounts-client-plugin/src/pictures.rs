@@ -8,13 +8,14 @@ mod angles;
 mod parts;
 mod token;
 
-use crate::api::Ring;
+use crate::api::{CoinBack, Ring};
 use angles::{Direction, BEADS, NOTCH, TICKS};
 use std::fmt::{self, Display, Write};
 
 const LARGE_FROM: u32 = 40;
 const MAX_BATCH: usize = 64;
 const MAX_LABEL: usize = 128;
+const MAX_RIM: usize = 16; // Tokens' one-line inscription limit, in UTF-8 bytes.
 
 /// Render a bounded batch with one answer per name. The SVG size is only
 /// an attribute. No pixel buffer is allocated. A zero size requests 24 px.
@@ -28,18 +29,45 @@ pub fn pictures(accounts: Vec<String>, size: u32) -> Vec<String> {
 /// plugin never receives an image URL or the image bytes.
 pub fn rings(accounts: Vec<String>, size: u32) -> Vec<Ring> {
     batch(accounts, size, |name, size| {
-        if name.is_empty() || invalid(&name) {
-            return Ring::default();
-        }
-        let mut svg = String::with_capacity(1024);
-        let rim = paint_rim(&mut svg, &name, None, size);
+        issuer_side(name, "", true, size)
+    })
+}
+
+/// The issuer and its mark are common to all its tokens. The optional
+/// inscription is specific to each token and never changes the opening.
+pub fn backs(tokens: Vec<CoinBack>, size: u32) -> Vec<Ring> {
+    batch(tokens, size, |key, size| {
+        issuer_side(key.issuer, &key.rim, key.marked, size)
+    })
+}
+
+fn issuer_side(name: String, words: &str, marked: bool, size: u32) -> Ring {
+    if name.is_empty()
+        || invalid(&name)
+        || words.len() > MAX_RIM
+        || invalid(words)
+        || words.contains(['\u{2028}', '\u{2029}'])
+    {
+        return Ring::default();
+    }
+    let mut svg = String::with_capacity(if marked { 1024 } else { 4096 });
+    let rim = paint_rim(&mut svg, &name, None, size);
+    if !words.is_empty() {
+        rim.inscribe(&mut svg, words);
+    }
+    let inside = if marked {
         rim.disc(&mut svg, &tone(rim.metal, 12));
-        svg.push_str("</svg>");
         // The stroke straddles the circle. Its full width comes off the
         // diameter. One viewBox unit equals one percent of the image.
-        let inside = num(2.0 * rim.inner - rim.stroke_width()).0 as u32;
-        Ring { svg, inside }
-    })
+        num(2.0 * rim.inner - rim.stroke_width()).0 as u32
+    } else {
+        let face = token::Face::struck(&face_digest(name, Some("")), rim.metal);
+        rim.disc(&mut svg, &face.field);
+        face.paint(&mut svg, rim.inner, rim.row);
+        0
+    };
+    svg.push_str("</svg>");
+    Ring { svg, inside }
 }
 
 /// Draw the default faces of tokens that have no chosen picture. The token
@@ -389,6 +417,7 @@ fn label(out: &mut String, name: &str) {
 
 struct Rim {
     inner: f64,
+    band: f64,
     metal: Colour,
     row: bool,
 }
@@ -400,6 +429,41 @@ impl Rim {
         } else {
             1.2
         }
+    }
+
+    fn inscribe(&self, out: &mut String, words: &str) {
+        // Keep the opening and outside silhouette intact. Clear only the
+        // occupied arc of the decorated band. Use the metal's hue at fixed
+        // lightnesses so even the darkest and palest metals stay legible.
+        let (h, s, _) = self.metal;
+        let dark = Hsl((h, s, 12));
+        let light = Hsl((h, s, 94));
+        let mid = self.inner + self.band / 2.0;
+        let size = if self.band < 10.0 {
+            8.0
+        } else if words.len() > 12 {
+            9.0
+        } else {
+            11.5
+        };
+        // A half circle comfortably fits the longest line. Shorter labels
+        // leave more of the edge in view. Each tick spans 7.5 degrees.
+        let baseline = mid - 0.3 * size;
+        let width = (0.65 * words.len() as f64 + 0.8) * size;
+        let half =
+            ((12.0 * width / (std::f64::consts::PI * baseline)).ceil() as usize).clamp(3, 12);
+        let left = Point(mid, TICKS[48 - half]);
+        let right = Point(mid, TICKS[half]);
+        let radius = num(mid);
+        let band = num(self.band);
+        write!(out, r#"<path d="M{left}A{radius} {radius} 0 0 1 {right}" fill="none" stroke="{dark}" stroke-width="{band}" stroke-linecap="round"/>"#).unwrap();
+        let left = Point(baseline, TICKS[36]);
+        let right = Point(baseline, TICKS[12]);
+        let radius = num(baseline);
+        let font = num(size);
+        write!(out, r##"<defs><path id="rim" d="M{left}A{radius} {radius} 0 0 1 {right}"/></defs><text fill="{light}" font-family="monospace" font-size="{font}" font-weight="bold" text-anchor="middle"><textPath href="#rim" startOffset="50%" xml:space="preserve">"##).unwrap();
+        label(out, words);
+        out.push_str("</textPath></text>");
     }
 
     fn disc(&self, out: &mut String, field: &Hsl) {
@@ -435,7 +499,24 @@ fn paint_rim(out: &mut String, name: &str, token: Option<&str>, size: u32) -> Ri
     out.push_str("\">");
     blank.paint(out, line, metal);
     edge.paint(out, inner, rim, metal, row);
-    Rim { inner, metal, row }
+    Rim {
+        inner,
+        band,
+        metal,
+        row,
+    }
+}
+
+// 0xff cannot occur in UTF-8. A token is hashed with one such
+// separator; a robot has two. The issuer alone selects the rim.
+fn face_digest(name: String, token: Option<&str>) -> [u8; 32] {
+    let mut bytes = name.into_bytes();
+    bytes.push(0xff);
+    match token {
+        Some(token) => bytes.extend_from_slice(token.as_bytes()),
+        None => bytes.push(0xff),
+    }
+    psibase::sha256(&bytes)
 }
 
 fn draw(name: String, token: Option<String>, size: u32) -> String {
@@ -452,15 +533,7 @@ fn draw(name: String, token: Option<String>, size: u32) -> String {
     });
     let rim = paint_rim(&mut out, &name, token.as_deref(), size);
     let inner = rim.inner;
-    // 0xff cannot occur in UTF-8. A token is hashed with one such
-    // separator; a robot has two. The issuer alone selects the rim.
-    let mut bytes = name.into_bytes();
-    bytes.push(0xff);
-    match &token {
-        Some(token) => bytes.extend_from_slice(token.as_bytes()),
-        None => bytes.push(0xff),
-    }
-    let digest = psibase::sha256(&bytes);
+    let digest = face_digest(name, token.as_deref());
     let face = token.map(|_| token::Face::new(&digest));
     let field = match &face {
         Some(f) => &f.field,
@@ -684,6 +757,84 @@ mod token_tests {
             let text: String = digest.iter().map(|b| format!("{b:02x}")).collect();
             assert_eq!(text, expected, "{issuer}.{token} at {size} px");
         }
+    }
+
+    fn back(issuer: &str, rim: &str, marked: bool) -> CoinBack {
+        CoinBack {
+            issuer: issuer.into(),
+            rim: rim.into(),
+            marked,
+        }
+    }
+
+    #[test]
+    fn generated_issuer_side_recipe_one_svg_bytes() {
+        // Recipe 1 issuer side from 6afecc2e62. The figure depends only on
+        // the issuer, has the metal's colours and omits the front's marks.
+        for (issuer, size, expected) in [
+            (
+                "alice",
+                0,
+                "573222fb54a2415f6ab757646acd902225b72bab0c312f1d86eea47670474832",
+            ),
+            (
+                "#nl7nt5uncutia",
+                39,
+                "1cadf6bb4db36c3d7bb41e879dc1cacd7091330ca2344c6c19c18dbd70e4c007",
+            ),
+            (
+                "#nl7nt5uncutia",
+                40,
+                "bb6818469d0078e9f546c0048bdf6d44c33cba487a9b6b80db9dfae7558de83a",
+            ),
+        ] {
+            let sides = backs(vec![back(issuer, "", false)], size);
+            assert_eq!(sides[0].inside, 0);
+            let digest = psibase::sha256(sides[0].svg.as_bytes());
+            let text: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+            assert_eq!(text, expected, "{issuer} at {size} px");
+        }
+    }
+
+    #[test]
+    fn inscriptions_keep_the_opening_and_escape_text() {
+        let sides = backs(
+            vec![
+                back("psi", "", true),
+                back("psi", "A & <B>", true),
+                back("psi", "A & <B>", false),
+            ],
+            40,
+        );
+        assert_eq!(sides[0], rings(vec!["psi".into()], 40)[0]);
+        assert!(sides[0].inside > 0);
+        assert_eq!(sides[0].inside, sides[1].inside);
+        assert_eq!(sides[2].inside, 0);
+        for side in &sides[1..] {
+            assert!(side.svg.contains("A &amp; &lt;B&gt;</textPath>"));
+            assert!(!side.svg.contains("<image"));
+        }
+        assert_ne!(sides[1].svg, sides[2].svg);
+    }
+
+    #[test]
+    fn issuer_sides_check_utf8_lengths_and_preserve_bad_slots() {
+        let sides = backs(
+            vec![
+                back("alice", "éééééééé", true),
+                back("alice", "ééééééééx", true),
+                back("", "hello", true),
+                back("alice", "line\u{2028}break", false),
+                back("alice", "éééééééé", true),
+            ],
+            0,
+        );
+        assert!(!sides[0].svg.is_empty());
+        assert!(sides[1..4].iter().all(|side| *side == Ring::default()));
+        assert_eq!(sides[0], sides[4]);
+        let keys = |n| (0..n).map(|_| back("alice", "", false)).collect();
+        assert_eq!(backs(keys(MAX_BATCH), 0).len(), MAX_BATCH);
+        assert!(backs(keys(MAX_BATCH + 1), 0).is_empty());
     }
 
     #[test]

@@ -542,9 +542,16 @@ impl ApiHandler for Accounts {
         Ok(pictures::rings(accounts, size))
     }
 
+    async fn backs(&self, tokens: Vec<api::CoinBack>, size: u32) -> Result<Vec<api::Ring>> {
+        Ok(pictures::backs(tokens, size))
+    }
+
     async fn coins(&self, tokens: Vec<api::CoinKey>, size: u32) -> Result<Vec<String>> {
         Ok(pictures::coins(
-            tokens.into_iter().map(|key| (key.issuer, key.name)).collect(),
+            tokens
+                .into_iter()
+                .map(|key| (key.issuer, key.name))
+                .collect(),
             size,
         ))
     }

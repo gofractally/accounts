@@ -95,12 +95,12 @@ pub struct Chosen {
 /// What the host's chooser says it is for.
 pub const CHOOSE_TITLE: &str = "Choose the program";
 
-/// A generated frame for a picture supplied by the caller.
+/// A picture frame or a finished issuer side of a coin.
 #[derive(Debug, Clone, Default, PartialEq, Eq, PsszPack, PsszUnpack, ToPsszSchema, JsonText)]
 pub struct Ring {
-    /// The issuer's ring and metal centre, without an embedded image.
+    /// The generated artwork, without any embedded image.
     pub svg: String,
-    /// Diameter of the centred picture in hundredths of a percent of the box.
+    /// Picture diameter in hundredths of a percent, or zero for a finished side.
     pub inside: u32,
 }
 
@@ -111,6 +111,16 @@ pub struct CoinKey {
     pub name: String,
 }
 
+/// Issuer side of a token. Only the caller resolves the optional mark.
+#[derive(Debug, Clone, PartialEq, Eq, PsszPack, PsszUnpack, ToPsszSchema, JsonText)]
+pub struct CoinBack {
+    pub issuer: String,
+    /// The token's own rim inscription, at most 16 UTF-8 bytes.
+    pub rim: String,
+    /// Leave room for the issuer's registered mark instead of striking a figure.
+    pub marked: bool,
+}
+
 interface! {
     pub trait Api = "accounts" {
         /// Recipe 1 robot and rim. Pure, in request order. Up to 64 names per call.
@@ -119,6 +129,8 @@ interface! {
         fn rings(accounts: Vec<String>, size: u32) -> Vec<Ring>;
         /// Recipe 1 generated fronts, in request order. Up to 64 tokens per call.
         fn coins(tokens: Vec<CoinKey>, size: u32) -> Vec<String>;
+        /// Recipe 1 issuer sides with optional rim words. Up to 64 tokens per call.
+        fn backs(tokens: Vec<CoinBack>, size: u32) -> Vec<Ring>;
         fn login(user: String, service: String, chain: String);
         /// Replaces the program of `account` with `code` (the chain's
         /// `setcode::setCode`, default VM type and version). `account` is
