@@ -2,6 +2,20 @@
 
 Manage account ownership and access, review requests to update code and manage trusted applications in Psibase Home.
 
+## Generated pictures
+
+The Accounts client plugin answers two local reads, `pictures(accounts, size)`
+and `coins(tokens, size)`. Each token has an `issuer` and a `name`. Pass the
+exact spellings, including a leading `#`. Each result is a list of SVG
+strings in request order. Render them as image sources. The methods never
+fetch a photo, read chain state or prompt for approval. Call through the
+requesting app’s plugin using the typed Accounts proxy.
+
+Batch up to 64 entries. Size zero selects 24 pixels. Rows below 40 pixels
+use the compact rendition. Changing the drawing requires a new recipe
+number. See the [recipe](rust/accounts-client-plugin/src/pictures.rs)
+and [robot artwork license](rust/accounts-client-plugin/ROBOT-CREDITS.txt).
+
 ## Open in PsiDE
 
 1. Choose **Open from GitHub**, enter **gofractally/accounts** and open the main branch in a PsiDE kit matching [pside.lock](pside.lock).

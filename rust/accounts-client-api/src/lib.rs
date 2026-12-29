@@ -95,8 +95,19 @@ pub struct Chosen {
 /// What the host's chooser says it is for.
 pub const CHOOSE_TITLE: &str = "Choose the program";
 
+/// The two exact spellings used to derive a token's generated artwork.
+#[derive(Debug, Clone, PartialEq, Eq, PsszPack, PsszUnpack, ToPsszSchema, JsonText)]
+pub struct CoinKey {
+    pub issuer: String,
+    pub name: String,
+}
+
 interface! {
     pub trait Api = "accounts" {
+        /// Recipe 1 robot and rim. Pure, in request order. Up to 64 names per call.
+        fn pictures(accounts: Vec<String>, size: u32) -> Vec<String>;
+        /// Recipe 1 generated fronts, in request order. Up to 64 tokens per call.
+        fn coins(tokens: Vec<CoinKey>, size: u32) -> Vec<String>;
         fn login(user: String, service: String, chain: String);
         /// Replaces the program of `account` with `code` (the chain's
         /// `setcode::setCode`, default VM type and version). `account` is

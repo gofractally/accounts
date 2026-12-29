@@ -15,6 +15,7 @@
 
 pub use accounts_client_api as api;
 
+mod pictures;
 pub mod query;
 
 use api::{ApiHandler, Asking, Chosen, TrustedApp};
@@ -533,6 +534,17 @@ async fn read_chosen(handle: u64) -> Result<Vec<u8>> {
 struct Accounts;
 
 impl ApiHandler for Accounts {
+    async fn pictures(&self, accounts: Vec<String>, size: u32) -> Result<Vec<String>> {
+        Ok(pictures::pictures(accounts, size))
+    }
+
+    async fn coins(&self, tokens: Vec<api::CoinKey>, size: u32) -> Result<Vec<String>> {
+        Ok(pictures::coins(
+            tokens.into_iter().map(|key| (key.issuer, key.name)).collect(),
+            size,
+        ))
+    }
+
     async fn login(&self, _user: String, _service: String, _chain: String) -> Result<()> {
         // Another person's rows are other rows: nothing held is theirs.
         HELD.with(|h| *h.borrow_mut() = None);
