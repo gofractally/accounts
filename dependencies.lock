@@ -25,6 +25,14 @@
       "locations": [
         "https://github.com/gofractally/accounts/tree/88928fd7378b36b326af0baea4b7dd5c949ed385/inputs/accounts"
       ]
+    },
+    "ui/psio": {
+      "publisher": "accounts",
+      "handle": "bafybeifelsbjrqvsggasl3wcrxihiazpq7h437ydzxxrekiu2ak5rq5vtm",
+      "revision": "4050a3b4a6069f6a1afb7259f8374a003abfc673",
+      "locations": [
+        "https://github.com/gofractally/accounts/tree/4050a3b4a6069f6a1afb7259f8374a003abfc673/ui/psio"
+      ]
     }
   }
 }
