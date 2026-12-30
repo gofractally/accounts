@@ -8,5 +8,23 @@
       ]
     }
   },
-  "libraries": {}
+  "libraries": {},
+  "packages": {
+    "deps/setcode": {
+      "publisher": "setcode",
+      "handle": "bafybeihkokvmclja2zbkvgfub5ztoql423edb5blq6lnyca2fugp7aoeem",
+      "revision": "cd70bc1b53f18698d7d786fffcf5058c7f6a9f29",
+      "locations": [
+        "https://github.com/gofractally/psinet/tree/cd70bc1b53f18698d7d786fffcf5058c7f6a9f29/deps/setcode"
+      ]
+    },
+    "inputs/accounts": {
+      "publisher": "accounts",
+      "handle": "bafybeicvkjesarayganlntmhbpqcfldpvaeu2cf54ovrmuraqgs4mxhrdi",
+      "revision": "88928fd7378b36b326af0baea4b7dd5c949ed385",
+      "locations": [
+        "https://github.com/gofractally/accounts/tree/88928fd7378b36b326af0baea4b7dd5c949ed385/inputs/accounts"
+      ]
+    }
+  }
 }
