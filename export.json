@@ -1,0 +1,15 @@
+{
+  "source": "f11d31c6081a4282baf0cfa7a89969eec1e69971",
+  "packages": {
+    "deps/accounts": "bafybeidripnnmkgpfuoexfr7fhojufs5ffiztgpnivhdqbn64v2iyddise",
+    "inputs/accounts": "bafybeicvkjesarayganlntmhbpqcfldpvaeu2cf54ovrmuraqgs4mxhrdi"
+  },
+  "contracts": {
+    "accounts": {
+      "origin": "https://github.com/gofractally/psibase.git",
+      "commit": "7c5cb13a14bc1841c935dbe57b0d503233a7c828",
+      "tree": "4a24cbd379973ee79b538309872ac134da4bdb77",
+      "lockSha256": "e15e29bf370f7481f26d4d4de3352febd978ddda6e6f881264689e8ab7f4bbcc"
+    }
+  }
+}
