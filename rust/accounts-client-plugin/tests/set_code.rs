@@ -70,13 +70,13 @@ fn a_program_is_a_core_module_within_the_size_and_the_refusals_are_plain_words()
 #[test]
 fn a_refused_program_is_refused_before_anything_is_asked_recorded_or_sent() {
     let mut host = Host::start();
-    for (origin, from, tx) in [("accounts", VIEW, None), ("appstore", "appstore", Some(7))] {
+    for (origin, from) in [("accounts", VIEW), ("appstore", "appstore")] {
         let refused = host
             .call_on(
                 origin,
                 from,
                 "set_code",
-                set_code("alice", b"not a program", tx),
+                set_code("alice", b"not a program"),
             )
             .unwrap_err();
         assert_eq!(refused.split_once(' ').unwrap().0, "refused:", "{refused}");
@@ -89,9 +89,7 @@ fn a_refused_program_is_refused_before_anything_is_asked_recorded_or_sent() {
 #[test]
 fn accounts_own_view_sends_one_transaction_with_setcodes_action_packed_as_the_service_packs_it() {
     let mut host = Host::start();
-    let answer = host
-        .view("set_code", set_code("alice", MODULE, None))
-        .unwrap();
+    let answer = host.view("set_code", set_code("alice", MODULE)).unwrap();
     assert_eq!(
         psio::from_pssz::<Option<String>>(&answer).unwrap(),
         Some("abcd".to_string()),
@@ -112,16 +110,16 @@ fn accounts_own_view_sends_one_transaction_with_setcodes_action_packed_as_the_se
 #[test]
 fn only_the_signed_in_account_has_its_own_program_replaced() {
     let mut host = Host::start();
-    for (origin, from, tx) in [("accounts", VIEW, None), ("appstore", "appstore", Some(7))] {
+    for (origin, from) in [("accounts", VIEW), ("appstore", "appstore")] {
         let refused = host
-            .call_on(origin, from, "set_code", set_code("bob", MODULE, tx))
+            .call_on(origin, from, "set_code", set_code("bob", MODULE))
             .unwrap_err();
         assert_eq!(
             refused,
             "refused: You are signed in as alice. Only bob can replace its own program: sign in as bob first."
         );
         let refused = host
-            .call_on(origin, from, "set_code", set_code("Not A Name", MODULE, tx))
+            .call_on(origin, from, "set_code", set_code("Not A Name", MODULE))
             .unwrap_err();
         assert!(refused.contains("is not an account's name"), "{refused}");
     }
@@ -187,6 +185,19 @@ fn an_approval_is_used_once_for_exactly_the_program_that_was_asked_about() {
     assert!(host.requests().is_empty());
     assert!(host.answer(&id, true, true).is_err());
     assert_eq!(host.trusted(), vec![]);
+
+    // A call without an open transaction cannot consume that approval.
+    host.asker_opened = None;
+    let refused = host
+        .call_on(
+            "appstore",
+            "appstore",
+            "set_code",
+            set_code("alice", MODULE),
+        )
+        .unwrap_err();
+    assert!(refused.starts_with("refused: Another app has"), "{refused}");
+    assert!(host.allowed.is_empty());
 
     // The call, delivered once more: added to the app's transaction, with the word `once`.
     let answer = host.app_sets("appstore", "alice", MODULE).unwrap();
@@ -357,7 +368,7 @@ fn nobody_but_accounts_own_view_decides_and_nobody_but_an_apps_own_plugin_on_its
     host.answer(&id, true, true).unwrap();
     let who = "refused: An account's program is replaced from the Accounts app, or by an app's own plugin while you are on that app's page.";
     for (origin, from, tx) in [
-        // another app's view, with or without a transaction's number
+        // another app's view, with or without a transaction open above it
         ("appstore", "appstore/view", Some(7)),
         ("appstore", "appstore/view", None),
         // the trusted app's plugin, on a page of another app; another app's plugin on the trusted app's page
@@ -370,30 +381,25 @@ fn nobody_but_accounts_own_view_decides_and_nobody_but_an_apps_own_plugin_on_its
         // the host
         ("appstore", HOST, Some(7)),
     ] {
+        host.asker_opened = tx;
         assert_eq!(
-            host.call_on(origin, from, "set_code", set_code("alice", MODULE, tx))
+            host.call_on(origin, from, "set_code", set_code("alice", MODULE))
                 .unwrap_err(),
             who,
             "{origin} {from}"
         );
     }
-    // The trusted app's own plugin without a transaction of its own; accounts' own view with one.
+    // The trusted app's own plugin with no transaction open.
+    host.asker_opened = None;
     let refused = host
         .call_on(
             "appstore",
             "appstore",
             "set_code",
-            set_code("alice", MODULE, None),
+            set_code("alice", MODULE),
         )
         .unwrap_err();
     assert!(refused.starts_with("refused: Another app has"), "{refused}");
-    let refused = host
-        .view("set_code", set_code("alice", MODULE, Some(7)))
-        .unwrap_err();
-    assert!(
-        refused.starts_with("refused: The Accounts app sends its own"),
-        "{refused}"
-    );
     assert!(host.quiet());
 }
 
@@ -587,7 +593,7 @@ fn the_signed_in_account_has_its_own_program_replaced_whichever_text_names_it() 
         // transaction each, of the same action.
         for named in [user.to_string(), written(user)] {
             host.submitted.clear();
-            host.view("set_code", set_code(&named, MODULE, None))
+            host.view("set_code", set_code(&named, MODULE))
                 .unwrap_or_else(|refusal| panic!("{user} named as {named}: {refusal}"));
             assert_eq!(host.submitted, vec![the_action(user, MODULE)]);
         }
@@ -632,10 +638,9 @@ fn the_signed_in_account_has_its_own_program_replaced_whichever_text_names_it() 
             written(OTHER_HASHED),
             "bob".into(),
         ] {
-            for (origin, from, tx) in [("accounts", VIEW, None), ("appstore", "appstore", Some(7))]
-            {
+            for (origin, from) in [("accounts", VIEW), ("appstore", "appstore")] {
                 let refused = host
-                    .call_on(origin, from, "set_code", set_code(&other, MODULE, tx))
+                    .call_on(origin, from, "set_code", set_code(&other, MODULE))
                     .unwrap_err();
                 assert_eq!(
                     refused,

@@ -29,6 +29,9 @@ pub struct Host {
     pub store: Store,
     /// `tx_add_allowed` as it came: (handle, actions, how).
     pub allowed: Vec<(u64, Vec<Action>, u8)>,
+    /// What the broker answers `tx_callers`: the transaction the plugin
+    /// that asks has open (none: it opened none).
+    pub asker_opened: Option<u64>,
     /// `submit` as it came.
     pub submitted: Vec<Vec<Action>>,
     /// `present` as it came: (route, request).
@@ -119,6 +122,7 @@ impl Host {
                         let a: args::table_apply = psio::from_pssz(&envelope.body).unwrap();
                         (OK, psio::to_pssz(&self.store.apply(&a.writes)))
                     }
+                    "tx_callers" => (OK, psio::to_pssz(&self.asker_opened)),
                     "tx_add_allowed" => {
                         let a: args::tx_add_allowed = psio::from_pssz(&envelope.body).unwrap();
                         self.allowed.push((a.handle, a.actions, a.how));
@@ -132,6 +136,7 @@ impl Host {
                             psio::to_pssz(&Applied {
                                 id: "abcd".into(),
                                 block: None,
+                                answers: None,
                             }),
                         )
                     }
@@ -223,7 +228,8 @@ impl Host {
     /// The plugin of `app`, on `app`'s own page, has `code` set for
     /// `account` in its transaction 7.
     pub fn app_sets(&mut self, app: &str, account: &str, code: &[u8]) -> Result<Vec<u8>, String> {
-        self.call_on(app, app, "set_code", set_code(account, code, Some(7)))
+        self.asker_opened = Some(7);
+        self.call_on(app, app, "set_code", set_code(account, code))
     }
 
     pub fn answer(&mut self, id: &str, allow: bool, always: bool) -> Result<Vec<u8>, String> {
@@ -382,8 +388,8 @@ impl Host {
     }
 }
 
-pub fn set_code(account: &str, code: &[u8], tx: Option<u64>) -> Vec<u8> {
-    psio::to_pssz(&(account.to_string(), code.to_vec(), tx))
+pub fn set_code(account: &str, code: &[u8]) -> Vec<u8> {
+    psio::to_pssz(&(account.to_string(), code.to_vec()))
 }
 
 /// The id of a `needs-user` failure of accounts.
