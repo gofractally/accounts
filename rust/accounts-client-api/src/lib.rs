@@ -3,16 +3,17 @@
 //!
 //! ACCOUNTS IS THE FRONT OF `setcode` (the broker's `FRONT`): setcode has no
 //! client plugin of its own, and this plugin builds its actions. Step 0 is
-//! one of them: `set_code(account, code, tx)`, the chain's
+//! one of them: `set_code(account, code)`, the chain's
 //! `setcode::setCode(service, vmType, vmVersion, inflatedSize, code)`. The
 //! plugin accepts raw Wasm, checks the user’s approval against that file and
 //! sends its byte length and a complete Brotli stream to SetCode.
 //!
 //! WHO MAY ASK FOR IT:
 //!
-//! - accounts' own view: the plugin sends its own transaction (`tx` none).
-//! - ANOTHER APP'S PLUGIN, in a transaction that plugin opened and handed
-//!   over (`tx`), while the person is on that app's page: only if the
+//! - accounts' own view: the plugin sends its own transaction.
+//! - ANOTHER APP'S PLUGIN, in the transaction that plugin has open when it
+//!   asks (the broker finds it by who asked whom: no handle is passed),
+//!   while the person is on that app's page: only if the
 //!   person allowed that app. The question is accounts' own, asked in
 //!   accounts' own view ([`question`]); no host and no other app asks it.
 //!   The plugin writes the request down (the persistent table `Asked`: which
@@ -102,13 +103,13 @@ interface! {
         /// `setcode::setCode`, default VM type and version). `account` is
         /// the signed-in account: the chain takes the action from no other.
         ///
-        /// From accounts' own view (`tx` none): one transaction of this
-        /// plugin's; its id. From another app's plugin (`tx`: the
-        /// transaction it opened): the action is added there if the person
+        /// From accounts' own view: one transaction of this
+        /// plugin's; its id. From another app's plugin with a transaction
+        /// open: the action is added there if the person
         /// allowed that app, and nothing is answered; otherwise the
         /// failure is `needs-user` (the request waits in accounts) or
         /// `declined`. See the top of this file.
-        fn set_code(account: String, code: Vec<u8>, tx: Option<u64>) -> Option<String>;
+        fn set_code(account: String, code: Vec<u8>) -> Option<String>;
         /// THE PROGRAM FROM A FILE OF THE DEVICE, in two steps of accounts'
         /// own view (the bytes go from the host's file to the plugin and
         /// never through a view). The first: the person chooses one file

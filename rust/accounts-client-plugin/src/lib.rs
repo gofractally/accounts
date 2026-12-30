@@ -372,7 +372,7 @@ fn waits(row: &Asked) -> bool {
     row.status == decision::WAITING && !past(row, now_seconds())
 }
 
-/// `setCode` of `account` with `code`, for the transaction `tx` that the
+/// `setCode` of `account` with `code`, for the transaction that the
 /// plugin of `app` opened: added only on the person's word.
 async fn add_for_app(
     app: &str,
@@ -380,8 +380,14 @@ async fn add_for_app(
     code: &[u8],
     method: String,
     data: Vec<u8>,
-    tx: u64,
 ) -> Result<()> {
+    // Find the caller's transaction before consuming an approval.
+    let Some(tx) = host::callers_transaction().await? else {
+        return Err(Error::of(
+            kind::REFUSED,
+            "Another app has an account's program replaced in a transaction its own plugin opened.",
+        ));
+    };
     let code_hash = hex(psibase::sha256(code).as_ref());
     let now = now_seconds();
     let table = Table::<Asked>::new();
@@ -405,9 +411,7 @@ async fn add_for_app(
                 if erase_asked_if(row).await? {
                     // ACCOUNTS' WORD: the person approved exactly this (this app, this account, these bytes) in
                     // accounts' own view, and that approval is now used up. The host signs on it, unasked.
-                    return host::join_transaction(tx)
-                        .add_allowed(method, data, host::Allowed::Once)
-                        .await;
+                    return tx.add_allowed(method, data, host::Allowed::Once).await;
                 }
             }
             decision::DECLINED => {
@@ -433,9 +437,7 @@ async fn add_for_app(
         // ACCOUNTS' WORD: a standing trust of the person's, for this app and this account, is on record.
         // (That row is the whole permission: the decision is this plugin's, read from its own table each
         // time, and no host keeps a record of it.)
-        return host::join_transaction(tx)
-            .add_allowed(method, data, host::Allowed::Standing)
-            .await;
+        return tx.add_allowed(method, data, host::Allowed::Standing).await;
     }
     // 3. The person decides, in accounts' own view.
     let id = match waiting {
@@ -540,19 +542,14 @@ impl ApiHandler for Accounts {
         Ok(())
     }
 
-    async fn set_code(
-        &self,
-        account: String,
-        code: Vec<u8>,
-        tx: Option<u64>,
-    ) -> Result<Option<String>> {
+    async fn set_code(&self, account: String, code: Vec<u8>) -> Result<Option<String>> {
         let (service, account) = may_replace(&account)?;
         check_code(&code).map_err(|why| Error::of(kind::REFUSED, why))?;
 
         let (sender, origin) = (host::sender(), host::origin());
         let own = own_view();
         // WHO ASKS, before the program is packed: this app's own view, or
-        // another app's plugin on that app's own page, with its transaction.
+        // another app's plugin on that app's own page, with a transaction open.
         // (The origin is an app's name, by the broker's word: so a sender that is the origin is a plugin, no view.)
         let other = !own && sender != host::service() && origin == sender;
         if !own && !other {
@@ -561,23 +558,13 @@ impl ApiHandler for Accounts {
                 "An account's program is replaced from the Accounts app, or by an app's own plugin while you are on that app's page.",
             ));
         }
-        match (own, tx) {
-            (true, None) => Ok(Some(send_own(service, code).await?)),
-            (true, Some(_)) => Err(Error::of(
-                kind::REFUSED,
-                "The Accounts app sends its own transaction: it joins none.",
-            )),
-            (false, None) => Err(Error::of(
-                kind::REFUSED,
-                "Another app has an account's program replaced in a transaction its own plugin opened.",
-            )),
-            (false, Some(tx)) => {
-                let (name, data) = set_code_action(service, &code);
-                let method = host::fronted_method(api::SETCODE, name);
-                add_for_app(&sender, &account, &code, method, data, tx).await?;
-                Ok(None)
-            }
+        if own {
+            return Ok(Some(send_own(service, code).await?));
         }
+        let (name, data) = set_code_action(service, &code);
+        let method = host::fronted_method(api::SETCODE, name);
+        add_for_app(&sender, &account, &code, method, data).await?;
+        Ok(None)
     }
 
     async fn choose_program(&self) -> Result<Option<Chosen>> {
