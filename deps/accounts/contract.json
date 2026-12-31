@@ -137,7 +137,7 @@
                   "type": {
                     "value": {
                       "Type": {
-                        "type": "@5"
+                        "type": "NewAccountMode"
                       }
                     }
                   },
@@ -156,7 +156,7 @@
         "attributes": []
       },
       {
-        "name": "@5",
+        "name": "NewAccountMode",
         "type": {
           "value": {
             "Custom": {
@@ -223,21 +223,8 @@
                   "name": "name",
                   "type": {
                     "value": {
-                      "Custom": {
-                        "type": {
-                          "value": {
-                            "List": {
-                              "type": {
-                                "value": {
-                                  "Type": {
-                                    "type": "@8"
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        },
-                        "id": "utf8"
+                      "Type": {
+                        "type": "@8"
                       }
                     }
                   },
@@ -259,7 +246,7 @@
                   "type": {
                     "value": {
                       "Type": {
-                        "type": "@5"
+                        "type": "NewAccountMode"
                       }
                     }
                   },
@@ -281,6 +268,30 @@
         "name": "@8",
         "type": {
           "value": {
+            "Custom": {
+              "type": {
+                "value": {
+                  "List": {
+                    "type": {
+                      "value": {
+                        "Type": {
+                          "type": "@9"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "id": "utf8"
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "@9",
+        "type": {
+          "value": {
             "Int": {
               "bits": 8,
               "isSigned": false
@@ -290,7 +301,7 @@
         "attributes": []
       },
       {
-        "name": "@9",
+        "name": "@10",
         "type": {
           "value": {
             "Object": {
@@ -319,7 +330,7 @@
         "attributes": []
       },
       {
-        "name": "@10",
+        "name": "@11",
         "type": {
           "value": {
             "Object": {
@@ -348,7 +359,7 @@
         "attributes": []
       },
       {
-        "name": "@11",
+        "name": "@12",
         "type": {
           "value": {
             "Option": {
@@ -408,7 +419,7 @@
                   "type": {
                     "value": {
                       "Type": {
-                        "type": "@13"
+                        "type": "@14"
                       }
                     }
                   },
@@ -419,7 +430,18 @@
                   "type": {
                     "value": {
                       "Type": {
-                        "type": "@14"
+                        "type": "@15"
+                      }
+                    }
+                  },
+                  "attributes": []
+                },
+                {
+                  "name": "state",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "@9"
                       }
                     }
                   },
@@ -433,7 +455,7 @@
         "attributes": []
       },
       {
-        "name": "@13",
+        "name": "@14",
         "type": {
           "value": {
             "Int": {
@@ -445,41 +467,12 @@
         "attributes": []
       },
       {
-        "name": "@14",
+        "name": "@15",
         "type": {
           "value": {
             "Int": {
               "bits": 128,
               "isSigned": false
-            }
-          }
-        },
-        "attributes": []
-      },
-      {
-        "name": "@15",
-        "type": {
-          "value": {
-            "Object": {
-              "members": [
-                {
-                  "name": "account",
-                  "type": {
-                    "value": {
-                      "Type": {
-                        "type": "AccountNumber"
-                      }
-                    }
-                  },
-                  "attributes": []
-                }
-              ],
-              "attributes": [
-                {
-                  "name": "tuple",
-                  "value": "named"
-                }
-              ]
             }
           }
         },
@@ -497,17 +490,6 @@
                     "value": {
                       "Type": {
                         "type": "AccountNumber"
-                      }
-                    }
-                  },
-                  "attributes": []
-                },
-                {
-                  "name": "sequence",
-                  "type": {
-                    "value": {
-                      "Type": {
-                        "type": "@13"
                       }
                     }
                   },
@@ -532,7 +514,7 @@
             "Object": {
               "members": [
                 {
-                  "name": "name",
+                  "name": "account",
                   "type": {
                     "value": {
                       "Type": {
@@ -561,6 +543,46 @@
             "Object": {
               "members": [
                 {
+                  "name": "account",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "AccountNumber"
+                      }
+                    }
+                  },
+                  "attributes": []
+                },
+                {
+                  "name": "sequence",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "@14"
+                      }
+                    }
+                  },
+                  "attributes": []
+                }
+              ],
+              "attributes": [
+                {
+                  "name": "tuple",
+                  "value": "named"
+                }
+              ]
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "@19",
+        "type": {
+          "value": {
+            "Object": {
+              "members": [
+                {
                   "name": "name",
                   "type": {
                     "value": {
@@ -584,7 +606,7 @@
         "attributes": []
       },
       {
-        "name": "@19",
+        "name": "@20",
         "type": {
           "value": {
             "Object": {
@@ -601,47 +623,17 @@
         "attributes": []
       },
       {
-        "name": "@20",
+        "name": "@21",
         "type": {
           "value": {
             "Object": {
               "members": [
                 {
-                  "name": "accounts",
+                  "name": "name",
                   "type": {
                     "value": {
                       "Type": {
-                        "type": "@21"
-                      }
-                    }
-                  },
-                  "attributes": []
-                },
-                {
-                  "name": "memo",
-                  "type": {
-                    "value": {
-                      "Option": {
-                        "type": {
-                          "value": {
-                            "Custom": {
-                              "type": {
-                                "value": {
-                                  "List": {
-                                    "type": {
-                                      "value": {
-                                        "Type": {
-                                          "type": "@8"
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              },
-                              "id": "utf8"
-                            }
-                          }
-                        }
+                        "type": "AccountNumber"
                       }
                     }
                   },
@@ -660,7 +652,47 @@
         "attributes": []
       },
       {
-        "name": "@21",
+        "name": "@22",
+        "type": {
+          "value": {
+            "Object": {
+              "members": [
+                {
+                  "name": "accounts",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "@23"
+                      }
+                    }
+                  },
+                  "attributes": []
+                },
+                {
+                  "name": "memo",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "@24"
+                      }
+                    }
+                  },
+                  "attributes": []
+                }
+              ],
+              "attributes": [
+                {
+                  "name": "tuple",
+                  "value": "named"
+                }
+              ]
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "@23",
         "type": {
           "value": {
             "List": {
@@ -677,142 +709,17 @@
         "attributes": []
       },
       {
-        "name": "@22",
-        "type": {
-          "value": {
-            "Custom": {
-              "type": {
-                "value": {
-                  "List": {
-                    "type": {
-                      "value": {
-                        "Type": {
-                          "type": "@8"
-                        }
-                      }
-                    }
-                  }
-                }
-              },
-              "id": "string"
-            }
-          }
-        },
-        "attributes": []
-      },
-      {
-        "name": "@23",
-        "type": {
-          "value": {
-            "Object": {
-              "members": [
-                {
-                  "name": "accounts",
-                  "type": {
-                    "value": {
-                      "Type": {
-                        "type": "@21"
-                      }
-                    }
-                  },
-                  "attributes": []
-                },
-                {
-                  "name": "memo",
-                  "type": {
-                    "value": {
-                      "Option": {
-                        "type": {
-                          "value": {
-                            "Custom": {
-                              "type": {
-                                "value": {
-                                  "List": {
-                                    "type": {
-                                      "value": {
-                                        "Type": {
-                                          "type": "@8"
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              },
-                              "id": "utf8"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  },
-                  "attributes": []
-                }
-              ],
-              "attributes": [
-                {
-                  "name": "tuple",
-                  "value": "named"
-                }
-              ]
-            }
-          }
-        },
-        "attributes": []
-      },
-      {
         "name": "@24",
         "type": {
           "value": {
-            "Object": {
-              "members": [
-                {
-                  "name": "account",
-                  "type": {
-                    "value": {
-                      "Type": {
-                        "type": "AccountNumber"
-                      }
-                    }
-                  },
-                  "attributes": []
-                },
-                {
-                  "name": "memo",
-                  "type": {
-                    "value": {
-                      "Option": {
-                        "type": {
-                          "value": {
-                            "Custom": {
-                              "type": {
-                                "value": {
-                                  "List": {
-                                    "type": {
-                                      "value": {
-                                        "Type": {
-                                          "type": "@8"
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              },
-                              "id": "utf8"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  },
-                  "attributes": []
+            "Option": {
+              "type": {
+                "value": {
+                  "Type": {
+                    "type": "@8"
+                  }
                 }
-              ],
-              "attributes": [
-                {
-                  "name": "tuple",
-                  "value": "named"
-                }
-              ]
+              }
             }
           }
         },
@@ -825,6 +732,425 @@
             "Object": {
               "members": [
                 {
+                  "name": "accounts",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "@23"
+                      }
+                    }
+                  },
+                  "attributes": []
+                },
+                {
+                  "name": "memo",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "@24"
+                      }
+                    }
+                  },
+                  "attributes": []
+                }
+              ],
+              "attributes": [
+                {
+                  "name": "tuple",
+                  "value": "named"
+                }
+              ]
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "@26",
+        "type": {
+          "value": {
+            "Object": {
+              "members": [
+                {
+                  "name": "flags",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "@14"
+                      }
+                    }
+                  },
+                  "attributes": []
+                },
+                {
+                  "name": "sender",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "AccountNumber"
+                      }
+                    }
+                  },
+                  "attributes": []
+                },
+                {
+                  "name": "action",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "ServiceMethod"
+                      }
+                    }
+                  },
+                  "attributes": []
+                },
+                {
+                  "name": "claims",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "@29"
+                      }
+                    }
+                  },
+                  "attributes": []
+                }
+              ],
+              "attributes": [
+                {
+                  "name": "tuple",
+                  "value": "named"
+                }
+              ]
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "ServiceMethod",
+        "type": {
+          "value": {
+            "Custom": {
+              "type": {
+                "value": {
+                  "Object": {
+                    "members": [
+                      {
+                        "name": "service",
+                        "type": {
+                          "value": {
+                            "Type": {
+                              "type": "AccountNumber"
+                            }
+                          }
+                        },
+                        "attributes": []
+                      },
+                      {
+                        "name": "method",
+                        "type": {
+                          "value": {
+                            "Type": {
+                              "type": "MethodNumber"
+                            }
+                          }
+                        },
+                        "attributes": []
+                      }
+                    ],
+                    "attributes": []
+                  }
+                }
+              },
+              "id": "ServiceMethod"
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "MethodNumber",
+        "type": {
+          "value": {
+            "Custom": {
+              "type": {
+                "value": {
+                  "Object": {
+                    "members": [
+                      {
+                        "name": "value",
+                        "type": {
+                          "value": {
+                            "Type": {
+                              "type": "@3"
+                            }
+                          }
+                        },
+                        "attributes": []
+                      }
+                    ],
+                    "attributes": [
+                      {
+                        "name": "definitionWillNotChange",
+                        "value": ""
+                      }
+                    ]
+                  }
+                }
+              },
+              "id": "MethodNumber"
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "@29",
+        "type": {
+          "value": {
+            "List": {
+              "type": {
+                "value": {
+                  "Type": {
+                    "type": "Claim"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "Claim",
+        "type": {
+          "value": {
+            "Object": {
+              "members": [
+                {
+                  "name": "verifier",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "@31"
+                      }
+                    }
+                  },
+                  "attributes": []
+                },
+                {
+                  "name": "rawData",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "@32"
+                      }
+                    }
+                  },
+                  "attributes": []
+                }
+              ],
+              "attributes": []
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "@31",
+        "type": {
+          "value": {
+            "Custom": {
+              "type": {
+                "value": {
+                  "Array": {
+                    "type": {
+                      "value": {
+                        "Type": {
+                          "type": "@9"
+                        }
+                      }
+                    },
+                    "len": 32
+                  }
+                }
+              },
+              "id": "hex"
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "@32",
+        "type": {
+          "value": {
+            "Custom": {
+              "type": {
+                "value": {
+                  "List": {
+                    "type": {
+                      "value": {
+                        "Type": {
+                          "type": "@9"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "id": "hex"
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "@33",
+        "type": {
+          "value": {
+            "Object": {
+              "members": [
+                {
+                  "name": "user",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "AccountNumber"
+                      }
+                    }
+                  },
+                  "attributes": []
+                }
+              ],
+              "attributes": [
+                {
+                  "name": "tuple",
+                  "value": "named"
+                }
+              ]
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "@34",
+        "type": {
+          "value": {
+            "Object": {
+              "members": [
+                {
+                  "name": "sender",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "AccountNumber"
+                      }
+                    }
+                  },
+                  "attributes": []
+                }
+              ],
+              "attributes": [
+                {
+                  "name": "tuple",
+                  "value": "named"
+                }
+              ]
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "@35",
+        "type": {
+          "value": {
+            "Object": {
+              "members": [
+                {
+                  "name": "sender",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "AccountNumber"
+                      }
+                    }
+                  },
+                  "attributes": []
+                },
+                {
+                  "name": "authorizers",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "@23"
+                      }
+                    }
+                  },
+                  "attributes": []
+                }
+              ],
+              "attributes": [
+                {
+                  "name": "tuple",
+                  "value": "named"
+                }
+              ]
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "@36",
+        "type": {
+          "value": {
+            "Object": {
+              "members": [
+                {
+                  "name": "sender",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "AccountNumber"
+                      }
+                    }
+                  },
+                  "attributes": []
+                },
+                {
+                  "name": "rejecters",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "@23"
+                      }
+                    }
+                  },
+                  "attributes": []
+                }
+              ],
+              "attributes": [
+                {
+                  "name": "tuple",
+                  "value": "named"
+                }
+              ]
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "@37",
+        "type": {
+          "value": {
+            "Object": {
+              "members": [
+                {
                   "name": "account",
                   "type": {
                     "value": {
@@ -839,27 +1165,48 @@
                   "name": "memo",
                   "type": {
                     "value": {
-                      "Option": {
-                        "type": {
-                          "value": {
-                            "Custom": {
-                              "type": {
-                                "value": {
-                                  "List": {
-                                    "type": {
-                                      "value": {
-                                        "Type": {
-                                          "type": "@8"
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              },
-                              "id": "utf8"
-                            }
-                          }
-                        }
+                      "Type": {
+                        "type": "@24"
+                      }
+                    }
+                  },
+                  "attributes": []
+                }
+              ],
+              "attributes": [
+                {
+                  "name": "tuple",
+                  "value": "named"
+                }
+              ]
+            }
+          }
+        },
+        "attributes": []
+      },
+      {
+        "name": "@38",
+        "type": {
+          "value": {
+            "Object": {
+              "members": [
+                {
+                  "name": "account",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "AccountNumber"
+                      }
+                    }
+                  },
+                  "attributes": []
+                },
+                {
+                  "name": "memo",
+                  "type": {
+                    "value": {
+                      "Type": {
+                        "type": "@24"
                       }
                     }
                   },
@@ -888,42 +1235,7 @@
                   "type": {
                     "value": {
                       "Type": {
-                        "type": "@13"
-                      }
-                    }
-                  },
-                  "attributes": []
-                }
-              ],
-              "attributes": []
-            }
-          }
-        },
-        "attributes": []
-      },
-      {
-        "name": "FrozenAccount",
-        "type": {
-          "value": {
-            "Object": {
-              "members": [
-                {
-                  "name": "account",
-                  "type": {
-                    "value": {
-                      "Type": {
-                        "type": "AccountNumber"
-                      }
-                    }
-                  },
-                  "attributes": []
-                },
-                {
-                  "name": "authService",
-                  "type": {
-                    "value": {
-                      "Type": {
-                        "type": "AccountNumber"
+                        "type": "@14"
                       }
                     }
                   },
@@ -940,11 +1252,53 @@
     "ir_version": 1
   },
   "actions": {
-    "exists": {
+    "canAuthUserSys": {
+      "params": {
+        "value": {
+          "Type": {
+            "type": "@33"
+          }
+        }
+      },
+      "result": null
+    },
+    "checkAuthSys": {
+      "params": {
+        "value": {
+          "Type": {
+            "type": "@26"
+          }
+        }
+      },
+      "result": {
+        "value": {
+          "Type": {
+            "type": "@6"
+          }
+        }
+      }
+    },
+    "decider": {
       "params": {
         "value": {
           "Type": {
             "type": "@17"
+          }
+        }
+      },
+      "result": {
+        "value": {
+          "Type": {
+            "type": "AccountNumber"
+          }
+        }
+      }
+    },
+    "exists": {
+      "params": {
+        "value": {
+          "Type": {
+            "type": "@21"
           }
         }
       },
@@ -960,7 +1314,7 @@
       "params": {
         "value": {
           "Type": {
-            "type": "@20"
+            "type": "@22"
           }
         }
       },
@@ -970,14 +1324,14 @@
       "params": {
         "value": {
           "Type": {
-            "type": "@10"
+            "type": "@11"
           }
         }
       },
       "result": {
         "value": {
           "Type": {
-            "type": "@11"
+            "type": "@12"
           }
         }
       }
@@ -986,7 +1340,7 @@
       "params": {
         "value": {
           "Type": {
-            "type": "@15"
+            "type": "@16"
           }
         }
       },
@@ -998,11 +1352,27 @@
         }
       }
     },
+    "getDlgsSys": {
+      "params": {
+        "value": {
+          "Type": {
+            "type": "@34"
+          }
+        }
+      },
+      "result": {
+        "value": {
+          "Type": {
+            "type": "@23"
+          }
+        }
+      }
+    },
     "incAuthSeq": {
       "params": {
         "value": {
           "Type": {
-            "type": "@18"
+            "type": "@19"
           }
         }
       },
@@ -1017,6 +1387,38 @@
         }
       },
       "result": null
+    },
+    "isAuthSys": {
+      "params": {
+        "value": {
+          "Type": {
+            "type": "@35"
+          }
+        }
+      },
+      "result": {
+        "value": {
+          "Type": {
+            "type": "@6"
+          }
+        }
+      }
+    },
+    "isRejectSys": {
+      "params": {
+        "value": {
+          "Type": {
+            "type": "@36"
+          }
+        }
+      },
+      "result": {
+        "value": {
+          "Type": {
+            "type": "@6"
+          }
+        }
+      }
     },
     "newAccount": {
       "params": {
@@ -1064,7 +1466,7 @@
       "params": {
         "value": {
           "Type": {
-            "type": "@9"
+            "type": "@10"
           }
         }
       },
@@ -1074,7 +1476,7 @@
       "params": {
         "value": {
           "Type": {
-            "type": "@19"
+            "type": "@20"
           }
         }
       },
@@ -1084,7 +1486,7 @@
       "params": {
         "value": {
           "Type": {
-            "type": "@23"
+            "type": "@25"
           }
         }
       },
@@ -1094,7 +1496,7 @@
       "params": {
         "value": {
           "Type": {
-            "type": "@16"
+            "type": "@18"
           }
         }
       },
@@ -1112,7 +1514,7 @@
       "type": {
         "value": {
           "Type": {
-            "type": "@24"
+            "type": "@37"
           }
         }
       },
@@ -1122,7 +1524,7 @@
       "type": {
         "value": {
           "Type": {
-            "type": "@25"
+            "type": "@38"
           }
         }
       },
@@ -1153,28 +1555,6 @@
           "value": {
             "Type": {
               "type": "Account"
-            }
-          }
-        },
-        "indexes": [
-          [
-            {
-              "path": [
-                0
-              ],
-              "transform": null,
-              "type": null
-            }
-          ]
-        ]
-      },
-      {
-        "name": "FrozenTable",
-        "table": 2,
-        "type": {
-          "value": {
-            "Type": {
-              "type": "FrozenAccount"
             }
           }
         },

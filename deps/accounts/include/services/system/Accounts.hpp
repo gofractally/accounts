@@ -49,6 +49,13 @@ namespace SystemService
       std::uint32_t txSequence = 0;
       /// Canonical primary spelling, including for IDs which encode directly.
       psio::uint128 fullName = 0;
+      /// Bit 0 (`held`): the account is held by administration (`freeze`
+      /// sets it and `unfreeze` clears it). Nothing can be done as the
+      /// account while it is set; its auth service, its `authSequence` and
+      /// its sign-ins stay. The other bits are reserved and 0.
+      std::uint8_t state = 0;
+
+      static constexpr std::uint8_t held = 1;
 
       std::string displayName() const
       {
@@ -58,8 +65,32 @@ namespace SystemService
          return result;
       }
    };
-   PSIO_REFLECT(Account, accountNum, authService, authSequence, txSequence, fullName)
+   PSIO_REFLECT(Account, accountNum, authService, authSequence, txSequence, fullName, state)
    using AccountTable = psibase::Table<Account, &Account::accountNum>;
+
+   /// UI EVENT: `account`'s `authSequence` MOVED (gofractally/psibase#3381).
+   /// Emitted once by each write that moves it (the account's auth service
+   /// is set; that service says the account's authority changed), in the
+   /// transaction that moves it, to the account alone.
+   ///
+   /// A sign-in is held to the number as it was when the sign-in was made
+   /// (r-transact, `authorityUnchanged`), so this is the moment at which
+   /// every sign-in of the account made before it ends. The node's event
+   /// service holds its sockets to it: a socket bound under a token of
+   /// the account before this event is closed when the event's block is
+   /// the head (x-events; the node needs no look for it).
+   ///
+   /// It names the account and carries nothing else: whoever wants the
+   /// number reads the row at the event's block.
+   struct AuthSeqMoved
+   {
+      /// The event bit of this event among the service's: bit 3 (bits 0
+      /// to 2 are left to the events of gofractally/psibase#2593)
+      static constexpr std::uint64_t eventBit = std::uint64_t{1} << 3;
+
+      psibase::AccountNumber account;
+      PSIO_REFLECT(AuthSeqMoved, account)
+   };
    PSIO_REFLECT_TYPENAME(AccountTable)
 
    /// What a sequenced transaction is refused with when its sequence is not
@@ -73,6 +104,9 @@ namespace SystemService
              ": this or a later transaction of the account was applied";
    }
 
+   // TODO(cpp-catch-up): the service that is packed (service-rs) has no
+   // FrozenTable: a hold is bit 0 of `Account::state`. This table is what
+   // Accounts.cpp alone still writes.
    /// An account that is currently frozen.
    /// `authService` is the auth service to restore on unfreeze.
    struct FrozenAccount
@@ -198,11 +232,22 @@ namespace SystemService
       /// the account's auth service.
       void incAuthSeq(psibase::AccountNumber name);
 
-      /// Freeze each account. Records its auth service and switches it to `auth-none`.
+      /// Signs the sender out everywhere
+      ///
+      /// Moves the sender's own `authSequence` by one and says so to the
+      /// account ([AuthSeqMoved], as every write of the number does). A
+      /// sign-in's token is held to the number, so every sign-in of the
+      /// account made before this ends, on every node that has the block.
+      /// Aborts if the sender is not an account.
+      void signOut();
+
+      /// Holds each account: sets `Account::held` in its row. Nothing can
+      /// be done as a held account until it is released; its auth service
+      /// and its `authSequence` are left as they are.
       /// Sender must be the accounts service.
       void freeze(std::vector<psibase::AccountNumber> accounts, std::optional<std::string> memo);
 
-      /// Unfreeze each account. Restores the auth service recorded by `freeze`.
+      /// Releases each account that is held.
       /// Sender must be the accounts service.
       void unfreeze(std::vector<psibase::AccountNumber> accounts, std::optional<std::string> memo);
 
@@ -232,6 +277,7 @@ namespace SystemService
                 method(useTxSeq, account, sequence),
                 method(exists, name),
                 method(incAuthSeq, name),
+                method(signOut),
                 method(freeze, accounts, attr(memo, utf8)),
                 method(unfreeze, accounts, attr(memo, utf8)),
                 //
