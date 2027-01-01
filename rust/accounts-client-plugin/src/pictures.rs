@@ -516,7 +516,7 @@ fn face_digest(name: String, token: Option<&str>) -> [u8; 32] {
         Some(token) => bytes.extend_from_slice(token.as_bytes()),
         None => bytes.push(0xff),
     }
-    psibase::sha256(&bytes)
+    psibase::sha256(&bytes).0
 }
 
 fn draw(name: String, token: Option<String>, size: u32) -> String {
